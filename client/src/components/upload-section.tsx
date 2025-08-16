@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import FileUpload from "@/components/ui/file-upload";
 import { useToast } from "@/hooks/use-toast";
 import { ROLE_TEMPLATES } from "@/lib/constants";
@@ -26,6 +27,9 @@ export default function UploadSection({ analyzer }: UploadSectionProps) {
         title: "Success",
         description: "Resume uploaded and parsed successfully!",
       });
+      if (analyzer.snapshot) {
+        analyzer.setActiveTab('snapshot');
+      }
     } catch (error) {
       toast({
         title: "Error",
@@ -56,8 +60,8 @@ export default function UploadSection({ analyzer }: UploadSectionProps) {
     try {
       await analyzer.getCoaching();
       toast({
-        title: "Coaching Complete",
-        description: "AI suggestions generated successfully!",
+        title: "Career Advice Ready",
+        description: "AI coaching suggestions generated successfully!",
       });
     } catch (error) {
       toast({
@@ -72,8 +76,8 @@ export default function UploadSection({ analyzer }: UploadSectionProps) {
     try {
       await analyzer.getCareerPlan();
       toast({
-        title: "Career Plan Ready",
-        description: "Your personalized 90-day plan is ready!",
+        title: "Career Plan Complete",
+        description: "Your personalized 90-day roadmap is ready!",
       });
     } catch (error) {
       toast({
@@ -157,37 +161,67 @@ export default function UploadSection({ analyzer }: UploadSectionProps) {
         </Select>
       </div>
 
+      {/* Parsing Confirmation */}
+      {analyzer.snapshot && !analyzer.isParsingConfirmed && (
+        <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <h3 className="font-medium text-blue-900 mb-2">Review Parsed Information</h3>
+          <p className="text-sm text-blue-700 mb-3">
+            Please check the "Snapshot" tab and confirm the information was parsed correctly before proceeding.
+          </p>
+          <div className="flex items-center space-x-2">
+            <Checkbox 
+              id="parsing-confirmation"
+              onCheckedChange={(checked) => {
+                if (checked) {
+                  analyzer.confirmParsing();
+                }
+              }}
+              data-testid="checkbox-parsing-confirmed"
+            />
+            <Label htmlFor="parsing-confirmation" className="text-sm text-blue-900">
+              Everything is parsed properly
+            </Label>
+          </div>
+        </div>
+      )}
+
       {/* Action Buttons */}
       <div className="space-y-3">
         <Button
           className="w-full bg-primary text-white hover:bg-blue-700"
           onClick={handleAnalyze}
-          disabled={!analyzer.resumeId || analyzer.isAnalyzing}
+          disabled={!analyzer.resumeId || !analyzer.isParsingConfirmed || analyzer.isAnalyzing}
           data-testid="button-analyze-resume"
         >
           <i className="fas fa-search mr-2"></i>
           {analyzer.isAnalyzing ? "Analyzing..." : "Analyze Resume"}
         </Button>
         
-        <Button
-          className="w-full bg-secondary text-white hover:bg-green-700"
-          onClick={handleCoaching}
-          disabled={!analyzer.analysis || analyzer.isCoaching}
-          data-testid="button-ai-suggestions"
-        >
-          <i className="fas fa-lightbulb mr-2"></i>
-          {analyzer.isCoaching ? "Generating..." : "AI Suggestions"}
-        </Button>
+        {/* Show Career Advice button only after analysis is complete */}
+        {analyzer.analysis && (
+          <Button
+            className="w-full bg-secondary text-white hover:bg-green-700"
+            onClick={handleCoaching}
+            disabled={analyzer.isCoaching}
+            data-testid="button-career-advice"
+          >
+            <i className="fas fa-lightbulb mr-2"></i>
+            {analyzer.isCoaching ? "Generating..." : "Get Career Advice"}
+          </Button>
+        )}
         
-        <Button
-          className="w-full bg-purple-600 text-white hover:bg-purple-700"
-          onClick={handleCareerPlan}
-          disabled={!analyzer.analysis || analyzer.isPlanning}
-          data-testid="button-career-plan"
-        >
-          <i className="fas fa-road mr-2"></i>
-          {analyzer.isPlanning ? "Planning..." : "Career Plan"}
-        </Button>
+        {/* Show Continue button only after coaching is complete */}
+        {analyzer.coaching && (
+          <Button
+            className="w-full bg-purple-600 text-white hover:bg-purple-700"
+            onClick={handleCareerPlan}
+            disabled={analyzer.isPlanning}
+            data-testid="button-continue-career-plan"
+          >
+            <i className="fas fa-road mr-2"></i>
+            {analyzer.isPlanning ? "Planning..." : "Yes, I want to continue"}
+          </Button>
+        )}
         
         <Button
           variant="outline"

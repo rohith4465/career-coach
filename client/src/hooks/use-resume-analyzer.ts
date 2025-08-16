@@ -12,6 +12,11 @@ export interface UseResumeAnalyzerReturn {
   careerPlan: CareerPlan | null;
   mode: "ats" | "quality" | null;
   
+  // Confirmation states
+  isParsingConfirmed: boolean;
+  isAnalysisConfirmed: boolean;
+  isCoachingConfirmed: boolean;
+  
   // Loading states
   isUploading: boolean;
   isAnalyzing: boolean;
@@ -21,19 +26,28 @@ export interface UseResumeAnalyzerReturn {
   
   // Actions
   uploadResume: (file: File) => Promise<void>;
+  confirmParsing: () => void;
   analyzeResume: (jobDescription?: string, role?: string) => Promise<void>;
   getCoaching: () => Promise<void>;
   getCareerPlan: () => Promise<void>;
   exportReport: () => Promise<void>;
+  
+  // Navigation
+  setActiveTab: (tab: string) => void;
 }
 
-export function useResumeAnalyzer(requestId: string): UseResumeAnalyzerReturn {
+export function useResumeAnalyzer(requestId: string, setActiveTab?: (tab: string) => void): UseResumeAnalyzerReturn {
   const [resumeId, setResumeId] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<ResumeSnapshot | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [coaching, setCoaching] = useState<CoachingSuggestions | null>(null);
   const [careerPlan, setCareerPlan] = useState<CareerPlan | null>(null);
   const [mode, setMode] = useState<"ats" | "quality" | null>(null);
+  
+  // Confirmation states
+  const [isParsingConfirmed, setIsParsingConfirmed] = useState(false);
+  const [isAnalysisConfirmed, setIsAnalysisConfirmed] = useState(false);
+  const [isCoachingConfirmed, setIsCoachingConfirmed] = useState(false);
 
   // Upload mutation
   const uploadMutation = useMutation({
@@ -57,6 +71,10 @@ export function useResumeAnalyzer(requestId: string): UseResumeAnalyzerReturn {
     onSuccess: (data) => {
       setResumeId(data.resumeId);
       setSnapshot(data.snapshot);
+      // Reset confirmation states on new upload
+      setIsParsingConfirmed(false);
+      setIsAnalysisConfirmed(false);
+      setIsCoachingConfirmed(false);
     },
   });
 
@@ -77,6 +95,10 @@ export function useResumeAnalyzer(requestId: string): UseResumeAnalyzerReturn {
     onSuccess: (data) => {
       setAnalysis(data.analysis);
       setMode(data.mode);
+      setIsAnalysisConfirmed(false);
+      if (setActiveTab) {
+        setTimeout(() => setActiveTab('analysis'), 500);
+      }
     },
   });
 
@@ -94,6 +116,10 @@ export function useResumeAnalyzer(requestId: string): UseResumeAnalyzerReturn {
     },
     onSuccess: (data) => {
       setCoaching(data.coaching);
+      setIsCoachingConfirmed(false);
+      if (setActiveTab) {
+        setTimeout(() => setActiveTab('coaching'), 500);
+      }
     },
   });
 
@@ -111,6 +137,9 @@ export function useResumeAnalyzer(requestId: string): UseResumeAnalyzerReturn {
     },
     onSuccess: (data) => {
       setCareerPlan(data.careerPlan);
+      if (setActiveTab) {
+        setTimeout(() => setActiveTab('career-plan'), 500);
+      }
     },
   });
 
@@ -137,6 +166,10 @@ export function useResumeAnalyzer(requestId: string): UseResumeAnalyzerReturn {
     },
   });
 
+  const confirmParsing = () => {
+    setIsParsingConfirmed(true);
+  };
+
   return {
     // State
     resumeId,
@@ -145,6 +178,11 @@ export function useResumeAnalyzer(requestId: string): UseResumeAnalyzerReturn {
     coaching,
     careerPlan,
     mode,
+    
+    // Confirmation states
+    isParsingConfirmed,
+    isAnalysisConfirmed,
+    isCoachingConfirmed,
     
     // Loading states
     isUploading: uploadMutation.isPending,
@@ -155,10 +193,14 @@ export function useResumeAnalyzer(requestId: string): UseResumeAnalyzerReturn {
     
     // Actions
     uploadResume: uploadMutation.mutateAsync,
+    confirmParsing,
     analyzeResume: (jobDescription?: string, role?: string) => 
       analysisMutation.mutateAsync({ jobDescription, role }),
     getCoaching: coachingMutation.mutateAsync,
     getCareerPlan: careerPlanMutation.mutateAsync,
     exportReport: exportMutation.mutateAsync,
+    
+    // Navigation
+    setActiveTab: setActiveTab || (() => {}),
   };
 }

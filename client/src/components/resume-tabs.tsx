@@ -8,12 +8,13 @@ import type { UseResumeAnalyzerReturn } from "@/hooks/use-resume-analyzer";
 
 interface ResumeTabsProps {
   analyzer: UseResumeAnalyzerReturn;
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
 }
 
 type TabType = "snapshot" | "analysis" | "coaching" | "career-plan";
 
-export default function ResumeTabs({ analyzer }: ResumeTabsProps) {
-  const [activeTab, setActiveTab] = useState<TabType>("snapshot");
+export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: ResumeTabsProps) {
 
   const tabs = [
     { id: "snapshot", label: "Snapshot", icon: "fas fa-camera" },

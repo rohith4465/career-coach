@@ -15,7 +15,8 @@ import { useResumeAnalyzer } from "@/hooks/use-resume-analyzer";
 
 export default function Home() {
   const [requestId] = useState(() => generateUUID());
-  const analyzer = useResumeAnalyzer(requestId);
+  const [activeTab, setActiveTab] = useState('snapshot');
+  const analyzer = useResumeAnalyzer(requestId, setActiveTab);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -50,7 +51,7 @@ export default function Home() {
 
           {/* Main Content Area */}
           <div className="lg:col-span-3">
-            <ResumeTabs analyzer={analyzer} />
+            <ResumeTabs analyzer={analyzer} activeTab={activeTab} setActiveTab={setActiveTab} />
           </div>
         </div>
       </div>
