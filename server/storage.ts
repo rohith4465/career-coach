@@ -43,10 +43,11 @@ export class MemStorage implements IStorage {
       id,
       createdAt: now,
       updatedAt: now,
-      snapshot: insertResume.snapshot || null,
-      analysis: insertResume.analysis || null,
-      coaching: insertResume.coaching || null,
-      careerPlan: insertResume.careerPlan || null
+      snapshot: insertResume.snapshot as ResumeSnapshot | null,
+      analysis: insertResume.analysis as AnalysisResult | null,
+      coaching: insertResume.coaching as CoachingSuggestions | null,
+      careerPlan: insertResume.careerPlan as CareerPlan | null,
+      jobDescription: insertResume.jobDescription || null
     };
     this.resumes.set(id, resume);
     return resume;
@@ -85,7 +86,7 @@ export class MemStorage implements IStorage {
     
     const updated = { 
       ...resume, 
-      analysis, 
+      analysis: analysis as AnalysisResult, 
       updatedAt: new Date() 
     };
     this.resumes.set(id, updated);
@@ -100,7 +101,7 @@ export class MemStorage implements IStorage {
     
     const updated = { 
       ...resume, 
-      coaching, 
+      coaching: coaching as CoachingSuggestions, 
       updatedAt: new Date() 
     };
     this.resumes.set(id, updated);
@@ -115,7 +116,7 @@ export class MemStorage implements IStorage {
     
     const updated = { 
       ...resume, 
-      careerPlan, 
+      careerPlan: careerPlan as CareerPlan, 
       updatedAt: new Date() 
     };
     this.resumes.set(id, updated);
