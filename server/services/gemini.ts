@@ -166,7 +166,7 @@ async function searchMarketData(currentRole: string, targetRole: string, skills:
   }
 }
 
-export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, analysis: AnalysisResult, jobDescription?: string): Promise<CoachingSuggestions> {
+export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, analysis: AnalysisResult, jobDescription?: string, selectedRole?: string): Promise<CoachingSuggestions> {
   // Enhanced coaching system with real market data
   try {
     const resumeText = `${snapshot.name} ${snapshot.email} ${snapshot.experience?.map(e => e.bullets?.join(' ')).join(' ')} ${snapshot.skills?.technical?.join(' ')} ${snapshot.skills?.soft?.join(' ')} ${snapshot.skills?.tools?.join(' ')}`.toLowerCase();
@@ -175,18 +175,33 @@ export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, anal
     const currentRole = snapshot.experience?.[0]?.role || "Professional";
     const allSkills = [...(snapshot.skills?.technical || []), ...(snapshot.skills?.soft || []), ...(snapshot.skills?.tools || [])];
     
-    // Infer target role from skills and analysis
-    let targetRole = analysis.inferred_roles?.[0] || "Professional";
-    const skillsText = allSkills.join(' ').toLowerCase();
+    // Use selected role first, then infer from skills and analysis
+    let targetRole: string;
     
-    if (skillsText.includes('javascript') || skillsText.includes('react') || skillsText.includes('node')) {
-      targetRole = "Full-Stack Developer";
-    } else if (skillsText.includes('python') || skillsText.includes('data') || skillsText.includes('sql')) {
-      targetRole = "Data Analyst";
-    } else if (skillsText.includes('marketing') || skillsText.includes('sales')) {
-      targetRole = "Marketing Manager";
-    } else if (skillsText.includes('product') || skillsText.includes('management')) {
-      targetRole = "Product Manager";
+    if (selectedRole) {
+      // Use the explicitly selected role from dropdown
+      const roleMapping: Record<string, string> = {
+        "data-analyst": "Data Analyst",
+        "full-stack-dev": "Full-Stack Developer", 
+        "lawyer": "Lawyer",
+        "marketing-manager": "Marketing Manager",
+        "product-manager": "Product Manager"
+      };
+      targetRole = roleMapping[selectedRole] || selectedRole;
+    } else {
+      // Fall back to skill-based inference
+      targetRole = analysis.inferred_roles?.[0] || "Professional";
+      const skillsText = allSkills.join(' ').toLowerCase();
+      
+      if (skillsText.includes('javascript') || skillsText.includes('react') || skillsText.includes('node')) {
+        targetRole = "Full-Stack Developer";
+      } else if (skillsText.includes('python') || skillsText.includes('data') || skillsText.includes('sql')) {
+        targetRole = "Data Analyst";
+      } else if (skillsText.includes('marketing') || skillsText.includes('sales')) {
+        targetRole = "Marketing Manager";
+      } else if (skillsText.includes('product') || skillsText.includes('management')) {
+        targetRole = "Product Manager";
+      }
     }
     
     // Extract keywords from job description
@@ -348,7 +363,7 @@ export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, anal
   }
 }
 
-export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: AnalysisResult, coaching: CoachingSuggestions, targetRole?: string): Promise<CareerPlan> {
+export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: AnalysisResult, coaching: CoachingSuggestions, selectedRole?: string): Promise<CareerPlan> {
   // Enhanced career plan with real market data and professional resources
   try {
     const skills = `${snapshot.skills?.technical?.join(' ')} ${snapshot.skills?.soft?.join(' ')} ${snapshot.skills?.tools?.join(' ')}`.toLowerCase();
@@ -358,10 +373,21 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
     
     // Extract target role from coaching summary or analysis
     const coachingSummary = coaching.summary || '';
-    let inferredRole = targetRole;
+    let inferredRole: string;
     
-    // Determine target role with enhanced logic
-    if (!inferredRole) {
+    // Use selected role first, then determine target role with enhanced logic
+    if (selectedRole) {
+      // Use the explicitly selected role from dropdown
+      const roleMapping: Record<string, string> = {
+        "data-analyst": "Data Analyst",
+        "full-stack-dev": "Full-Stack Developer", 
+        "lawyer": "Lawyer",
+        "marketing-manager": "Marketing Manager",
+        "product-manager": "Product Manager"
+      };
+      inferredRole = roleMapping[selectedRole] || selectedRole;
+    } else {
+      // Fall back to skill-based inference
       if (skills.includes('javascript') || skills.includes('react') || skills.includes('node')) {
         inferredRole = "Full-Stack Developer";
       } else if (skills.includes('python') || skills.includes('data') || skills.includes('sql')) {
@@ -374,7 +400,7 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
         inferredRole = analysis.inferred_roles?.[0] || "Professional";
       }
     }
-    const role = inferredRole;
+    const targetRole: string = inferredRole;
     
     // Enhanced fit assessment with market reality
     const score = analysis.quality_score || analysis.ats_score || 75;
@@ -418,7 +444,7 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
         `💼 **LinkedIn Overhaul**: Professional photo + optimized headline + 3 relevant posts per week`,
         `📈 **Market Research**: Identify 20 target companies + salary ranges using Glassdoor/Levels.fyi`,
         `📚 **Skill Assessment**: Take 2-3 online assessments to validate current skill level`,
-        `🤝 **Networking Launch**: Connect with 5 ${role}s per week on LinkedIn with personalized messages`
+        `🤝 **Networking Launch**: Connect with 5 ${targetRole}s per week on LinkedIn with personalized messages`
       ],
       days_31_60: [
         `🎦 **Video Portfolio**: Create 2-3 minute introduction video for applications`,
@@ -465,10 +491,10 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
         days_31_60: [
           `🏬 **Applied Learning**: Complete 2 real-world projects with mentorship`,
           `🚀 **Skill Validation**: Get endorsements from experienced professionals`,
-          `💼 **Early Networking**: Shadow ${role}s and conduct informational interviews`
+          `💼 **Early Networking**: Shadow ${targetRole}s and conduct informational interviews`
         ],
         days_61_90: [
-          `🎯 **Targeted Applications**: Apply to junior/${role} adjacent roles first`,
+          `🎯 **Targeted Applications**: Apply to junior/${targetRole} adjacent roles first`,
           `📈 **Portfolio Polish**: Refine projects based on industry feedback`,
           `🔄 **Iteration Cycle**: Continuous improvement based on interview feedback`
         ]
@@ -652,15 +678,15 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
     }
     
     return {
-      target_role: role,
-      fit_summary: `**${readinessLevel}: ${currentRole} → ${role} Transition**\n\n` +
-        `**Market Assessment**: You have ${fit} fit for ${role} positions based on current market standards. ` +
+      target_role: targetRole,
+      fit_summary: `**${readinessLevel}: ${currentRole} → ${targetRole} Transition**\n\n` +
+        `**Market Assessment**: You have ${fit} fit for ${targetRole} positions based on current market standards. ` +
         `${score >= 80 ? '✅ Your profile is strong and interview-ready!' : 
           score >= 60 ? '⚡ With targeted improvements, you\'ll be competitive.' : 
           '🎯 Focus on strengthening key skills and experience first.'} \n\n` +
         `**Realistic Timeline**: ${transitionTimeline} average for similar transitions\n` +
         `**Success Rate**: ${score >= 80 ? '85-90%' : score >= 60 ? '65-75%' : '40-55%'} based on profile strength and market conditions\n\n` +
-        `**Salary Expectation**: ${role}s typically earn $${score >= 80 ? '80k-120k' : score >= 60 ? '60k-90k' : '45k-70k'} (varies by location/experience)`,
+        `**Salary Expectation**: ${targetRole}s typically earn $${score >= 80 ? '80k-120k' : score >= 60 ? '60k-90k' : '45k-70k'} (varies by location/experience)`,
       timeline,
       skill_roadmap: skillRoadmap.slice(0, 4),
       projects: projects.slice(0, 2),
@@ -673,7 +699,7 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
   } catch (error) {
     // Fallback career plan
     return {
-      target_role: targetRole || "Professional",
+      target_role: selectedRole ? (selectedRole === "full-stack-dev" ? "Full-Stack Developer" : selectedRole) : "Professional",
       fit_summary: "Career plan generated using rule-based system. Focus on strengthening your profile and networking strategically.",
       timeline: {
         days_0_30: [

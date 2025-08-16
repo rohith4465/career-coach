@@ -162,6 +162,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             15000
           )
         );
+        // Store the selected role for later use
+        await storage.updateResume(resumeId, { jobDescription: template, mode: `${mode}:${role}` } as any);
       } else {
         // Quality mode without JD
         analysis = await withRetry(() => 
@@ -207,12 +209,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ephemeral: true
       });
 
+      // Extract selected role from mode field
+      const selectedRole = resume.mode?.includes(':') ? resume.mode.split(':')[1] : undefined;
+      
       const coaching = await withRetry(() => 
         withTimeout(
           generateCoachingSuggestions(
             resume.snapshot!, 
             resume.analysis!, 
-            resume.jobDescription || undefined
+            resume.jobDescription || undefined,
+            selectedRole
           ),
           90000 // 90s timeout - increased for complex AI analysis
         )
@@ -252,13 +258,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ephemeral: true
       });
 
+      // Extract selected role from mode field
+      const selectedRole = resume.mode?.includes(':') ? resume.mode.split(':')[1] : undefined;
+      
       const careerPlan = await withRetry(() => 
         withTimeout(
           generateCareerPlan(
             resume.snapshot!, 
             resume.analysis!, 
             resume.coaching!,
-            resume.analysis!.inferred_roles?.[0]
+            selectedRole
           ),
           90000 // 90s timeout - increased for complex AI analysis
         )

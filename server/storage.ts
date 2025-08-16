@@ -10,6 +10,7 @@ export interface IStorage {
   updateResumeAnalysis(id: string, analysis: AnalysisResult): Promise<Resume>;
   updateResumeCoaching(id: string, coaching: CoachingSuggestions): Promise<Resume>;
   updateResumeCareerPlan(id: string, careerPlan: CareerPlan): Promise<Resume>;
+  updateResume(id: string, data: Partial<Resume>): Promise<Resume>;
   
   // Session operations
   createSession(session: InsertSession): Promise<Session>;
@@ -117,6 +118,21 @@ export class MemStorage implements IStorage {
     const updated = { 
       ...resume, 
       careerPlan: careerPlan as CareerPlan, 
+      updatedAt: new Date() 
+    };
+    this.resumes.set(id, updated);
+    return updated;
+  }
+
+  async updateResume(id: string, data: Partial<Resume>): Promise<Resume> {
+    const resume = this.resumes.get(id);
+    if (!resume) {
+      throw new Error("Resume not found");
+    }
+    
+    const updated = { 
+      ...resume, 
+      ...data, 
       updatedAt: new Date() 
     };
     this.resumes.set(id, updated);
