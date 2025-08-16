@@ -1,9 +1,13 @@
 import * as fs from "fs";
 import { GoogleGenAI, Modality } from "@google/genai";
+import OpenAI from "openai";
 import { type ResumeSnapshot, type AnalysisResult, type CoachingSuggestions, type CareerPlan, ROLE_TEMPLATES } from "@shared/schema";
 
 // This API key is from Gemini Developer API Key, not vertex AI API Key
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+
+// OpenAI client for coaching (faster and more reliable than Gemini)
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "" });
 
 export async function analyzeResumeWithJD(snapshot: ResumeSnapshot, jobDescription: string): Promise<AnalysisResult> {
   const prompt = `Analyze this resume against the job description and provide a comprehensive ATS analysis.
@@ -170,33 +174,25 @@ Focus on:
 - Career positioning and fit assessment`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-pro", // Note that the newest Gemini model series is "gemini-2.5-flash" or gemini-2.5-pro"
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: "object",
-          properties: {
-            summary: { type: "string" },
-            bullet_rewrites: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  old: { type: "string" },
-                  new: { type: "string" }
-                }
-              }
-            },
-            role_specific_tips: { type: "array", items: { type: "string" } },
-            headline_suggestions: { type: "array", items: { type: "string" } }
-          }
+    // Using OpenAI GPT-4o for faster and more reliable coaching (the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user)
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are a career coaching expert. Provide structured, actionable feedback for resume improvement. Always respond with valid JSON in the exact format requested."
+        },
+        {
+          role: "user",
+          content: prompt
         }
-      },
-      contents: prompt,
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+      max_tokens: 2000
     });
 
-    const result = JSON.parse(response.text || "{}");
+    const result = JSON.parse(response.choices[0].message.content || "{}");
     
     return {
       summary: result.summary || "Career coaching analysis completed.",

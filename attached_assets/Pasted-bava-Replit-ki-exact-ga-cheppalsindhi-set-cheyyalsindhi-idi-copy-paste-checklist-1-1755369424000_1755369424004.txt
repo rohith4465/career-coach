@@ -1,0 +1,170 @@
+bava, Replit-ki **exact ga cheppalsindhi / set cheyyalsindhi** idi — copy-paste checklist👇
+
+### 1) Secrets (Environment Variables)
+
+* **OPENAI\_API\_KEY** → `sk-...` (mee key)
+* (optional) **APP\_ENV** → `prod`
+
+### 2) Packages (Poetry / requirements)
+
+Replit “Packages” lo add chey or `requirements.txt` create chey:
+
+```
+fastapi
+uvicorn
+python-multipart
+pydantic
+httpx
+openai>=1.40.0
+```
+
+### 3) `main.py` (backend server — GPT-4o coaching)
+
+Create/replace `main.py` with this (Replit PORT ni auto use chestundi):
+
+```python
+import os
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from typing import Optional
+from openai import OpenAI
+
+app = FastAPI()
+
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
+client = OpenAI(api_key=OPENAI_API_KEY)
+
+class CoachInput(BaseModel):
+    resume_text: str
+    job_description: Optional[str] = None
+    target_role: Optional[str] = None
+
+SYSTEM_PROMPT = (
+  "You are CareerCoach Analysis AI. Give ATS-style, structured feedback with sections: "
+  "Snapshot, Match Score (0-100), Strengths, Gaps, Missing Keywords, Bullet Improvements, "
+  "Final Action Plan (7 steps). Output compact but specific."
+)
+
+def build_user_prompt(data: CoachInput) -> str:
+    jd = data.job_description or "Not provided"
+    role = data.target_role or "Not specified"
+    return (
+      f"Target Role: {role}\n"
+      f"Job Description:\n{jd}\n\n"
+      f"Resume Text:\n{data.resume_text}\n\n"
+      "Output strictly as JSON with keys: "
+      "snapshot, match_score, strengths, gaps, missing_keywords, bullet_improvements, action_plan."
+    )
+
+@app.get("/")
+def health():
+    return {"status": "ok"}
+
+@app.post("/coach")
+def coach(data: CoachInput):
+    try:
+        if not OPENAI_API_KEY:
+            return JSONResponse(status_code=500, content={"ok": False, "error": "Missing OPENAI_API_KEY"})
+        resp = client.responses.create(
+            model="gpt-4o",
+            input=[
+                {"role":"system","content":SYSTEM_PROMPT},
+                {"role":"user","content":build_user_prompt(data)}
+            ],
+            temperature=0.3,
+            timeout=60
+        )
+        return {"ok": True, "coaching": resp.output_text}
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.environ.get("PORT", "8000"))
+    uvicorn.run("main:app", host="0.0.0.0", port=port, timeout_keep_alive=120)
+```
+
+### 4) Run command
+
+Replit → **Shell** lo run avvala ante “Run” button ki command set chey:
+
+```
+uvicorn main:app --host 0.0.0.0 --port $PORT --timeout-keep-alive 120
+```
+
+(Or `Procfile` create chey):
+
+```
+web: uvicorn main:app --host 0.0.0.0 --port $PORT --timeout-keep-alive 120
+```
+
+### 5) Frontend patch (coach call)
+
+Mee JS lo Gemini call unna chotini ila marchu:
+
+```js
+async function getCoaching(resumeText, jd="", role="") {
+  const res = await fetch("/coach", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ resume_text: resumeText, job_description: jd, target_role: role })
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "Coaching failed");
+  return data.coaching; // stringified JSON; need JSON.parse if you want object
+}
+```
+
+> Static hosting separate aithe, base URL ni `https://<mee-repl-name>.<user>.repl.co/coach` ga set chey.
+
+### 6) Warm-up & timeouts fix
+
+* App load ayyegane `fetch("/")` one time call → cold start lag thaggi pothundi.
+* Large resumes unna ppudu: parse locally → **only coaching** ni GPT ki pampu (≤10s typical).
+* Replit **Always On** (Pro unte) enable chey → cold starts avoid.
+
+### 7) Optional fallback (rule-based) – blank screen rakunda
+
+OpenAI fail aithe kooda UI output ivvadani ki:
+
+```js
+function ruleBasedFallback(resumeText, jd="") {
+  const missing = []; // simple keyword presence check vs JD
+  (jd.split(/\W+/).filter(w=>w.length>3)).forEach(k=>{
+    if (!resumeText.toLowerCase().includes(k.toLowerCase())) missing.push(k);
+  });
+  return {
+    snapshot: "Rule-based fallback summary.",
+    match_score: 55,
+    strengths: ["Parsed successfully"],
+    gaps: ["AI coaching unavailable"],
+    missing_keywords: [...new Set(missing)].slice(0,20),
+    bullet_improvements: ["Add numbers (impact, %, $, #)", "Use action verbs at start of bullets"],
+    action_plan: ["Tailor summary to role","Front-load relevant skills","Quantify 3 achievements","Add 5 JD keywords","Fix formatting","One-page if <5y exp","Proofread"]
+  };
+}
+
+async function safeCoaching(resumeText, jd="", role="") {
+  try {
+    const raw = await getCoaching(resumeText, jd, role);
+    return JSON.parse(raw);
+  } catch (e) {
+    console.warn("AI coaching failed, using fallback:", e);
+    return ruleBasedFallback(resumeText, jd);
+  }
+}
+```
+
+### 8) Quick test steps (Replit lo cheppali)
+
+1. Secrets lo **OPENAI\_API\_KEY** add chesa.
+2. Packages install chesa.
+3. `main.py` paste chesa.
+4. **Run** → console lo `INFO: Uvicorn running on http://0.0.0.0:<PORT>`.
+5. Browser lo `/` hit chesi `{"status":"ok"}` vastundi.
+6. Frontend nundi `/coach` ki POST chesi result chudandi.
+
+**Anthe.** Ee steps Replit team ki “what we set up” ani cheppalante:
+
+* “We replaced Gemini with OpenAI GPT-4o, added `OPENAI_API_KEY` secret, run via `uvicorn main:app --port $PORT`, and call a local `/coach` endpoint. Requests are <10s to avoid proxy timeouts; warm-up ping enabled.”
