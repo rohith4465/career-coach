@@ -162,8 +162,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             15000
           )
         );
-        // Store the selected role for later use
-        await storage.updateResume(resumeId, { jobDescription: template, mode: `${mode}:${role}` } as any);
       } else {
         // Quality mode without JD
         analysis = await withRetry(() => 
@@ -173,8 +171,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           )
         );
       }
+      
+      // Always store the selected role if provided
+      if (role) {
+        const updatedMode = `${mode}:${role}`;
+        console.log('🎯 Storing selected role:', role, 'as mode:', updatedMode);
+        await storage.updateResume(resumeId, { mode: updatedMode } as any);
+      } else {
+        console.log('⚠️ No role selected in analyze endpoint');
+      }
 
-      // Update resume with analysis
+      // Update resume with analysis  
       await storage.updateResumeAnalysis(resumeId, analysis);
       await storage.updateSessionStatus(session.id, "complete");
 
@@ -211,6 +218,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Extract selected role from mode field
       const selectedRole = resume.mode?.includes(':') ? resume.mode.split(':')[1] : undefined;
+      console.log('🤖 Coach endpoint - mode:', resume.mode, 'selectedRole:', selectedRole);
       
       const coaching = await withRetry(() => 
         withTimeout(
@@ -260,6 +268,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Extract selected role from mode field
       const selectedRole = resume.mode?.includes(':') ? resume.mode.split(':')[1] : undefined;
+      console.log('📈 Career Plan endpoint - mode:', resume.mode, 'selectedRole:', selectedRole);
       
       const careerPlan = await withRetry(() => 
         withTimeout(

@@ -168,6 +168,7 @@ async function searchMarketData(currentRole: string, targetRole: string, skills:
 
 export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, analysis: AnalysisResult, jobDescription?: string, selectedRole?: string): Promise<CoachingSuggestions> {
   // Enhanced coaching system with real market data
+  console.log('🎯 Coaching Debug:', { selectedRole, snapshotName: snapshot.name, hasExperience: !!snapshot.experience?.length });
   try {
     const resumeText = `${snapshot.name} ${snapshot.email} ${snapshot.experience?.map(e => e.bullets?.join(' ')).join(' ')} ${snapshot.skills?.technical?.join(' ')} ${snapshot.skills?.soft?.join(' ')} ${snapshot.skills?.tools?.join(' ')}`.toLowerCase();
     
@@ -188,7 +189,9 @@ export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, anal
         "product-manager": "Product Manager"
       };
       targetRole = roleMapping[selectedRole] || selectedRole;
+      console.log('✅ Using selected role:', selectedRole, '→', targetRole);
     } else {
+      console.log('⚠️ No selected role, falling back to skill detection');
       // Fall back to skill-based inference
       targetRole = analysis.inferred_roles?.[0] || "Professional";
       const skillsText = allSkills.join(' ').toLowerCase();
@@ -338,9 +341,10 @@ export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, anal
       headline_suggestions: headlineSuggestions
     };
   } catch (error) {
+    console.error('❌ Coaching generation error:', error);
     // Fallback coaching if rule-based system fails
     return {
-      summary: "Resume analysis completed using rule-based coaching system. Focus on adding quantifiable achievements and strong action verbs.",
+      summary: `**ERROR FALLBACK** - Resume analysis completed using rule-based coaching system for ${selectedRole || 'Professional'}. Focus on adding quantifiable achievements and strong action verbs.`,
       bullet_rewrites: [
         {
           old: "Worked on projects",
@@ -365,6 +369,7 @@ export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, anal
 
 export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: AnalysisResult, coaching: CoachingSuggestions, selectedRole?: string): Promise<CareerPlan> {
   // Enhanced career plan with real market data and professional resources
+  console.log('📈 Career Plan Debug:', { selectedRole, snapshotName: snapshot.name });
   try {
     const skills = `${snapshot.skills?.technical?.join(' ')} ${snapshot.skills?.soft?.join(' ')} ${snapshot.skills?.tools?.join(' ')}`.toLowerCase();
     const experience = snapshot.experience || [];
@@ -386,7 +391,9 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
         "product-manager": "Product Manager"
       };
       inferredRole = roleMapping[selectedRole] || selectedRole;
+      console.log('✅ Career Plan using selected role:', selectedRole, '→', inferredRole);
     } else {
+      console.log('⚠️ Career Plan: No selected role, using skill detection');
       // Fall back to skill-based inference
       if (skills.includes('javascript') || skills.includes('react') || skills.includes('node')) {
         inferredRole = "Full-Stack Developer";
@@ -697,9 +704,12 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
       resources
     };
   } catch (error) {
+    console.error('❌ Career Plan generation error:', error);
     // Fallback career plan
+    const fallbackRole = selectedRole ? (selectedRole === "full-stack-dev" ? "Full-Stack Developer" : selectedRole) : "Professional";
+    console.log('🔄 Using fallback role:', fallbackRole);
     return {
-      target_role: selectedRole ? (selectedRole === "full-stack-dev" ? "Full-Stack Developer" : selectedRole) : "Professional",
+      target_role: fallbackRole,
       fit_summary: "Career plan generated using rule-based system. Focus on strengthening your profile and networking strategically.",
       timeline: {
         days_0_30: [
