@@ -1,6 +1,40 @@
 import { type ResumeSnapshot } from "@shared/schema";
 import { createHash } from "crypto";
 import * as mammoth from "mammoth";
+import { GoogleGenAI } from "@google/genai";
+
+// Initialize Gemini AI for PDF text extraction fallback
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+
+// AI-powered text extraction as fallback for problematic PDFs
+async function extractTextWithAI(buffer: Buffer, filename: string): Promise<string> {
+  try {
+    const base64Data = buffer.toString('base64');
+    
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [
+        {
+          inlineData: {
+            data: base64Data,
+            mimeType: "application/pdf"
+          }
+        },
+        "Extract all text content from this PDF resume. Return only the raw text, no formatting or analysis."
+      ],
+    });
+
+    return response.text || "Could not extract text from PDF";
+  } catch (aiError) {
+    console.error(`AI text extraction failed for ${filename}:`, aiError);
+    // Final fallback: try to extract readable portions from buffer
+    const text = buffer.toString('utf-8');
+    const readableText = text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, ' ')
+                            .replace(/\s+/g, ' ')
+                            .trim();
+    return readableText.substring(0, 3000);
+  }
+}
 
 // Simplified parser - in production would use libraries like pdf-parse, mammoth
 export async function parseResumeFile(buffer: Buffer, filename: string): Promise<{ snapshot: ResumeSnapshot; hash: string }> {
@@ -21,10 +55,20 @@ async function extractTextFromBuffer(buffer: Buffer, filename: string): Promise<
   
   try {
     if (ext === 'pdf') {
-      // Dynamic import for pdf-parse to avoid module loading issues
-      const pdfParse = (await import('pdf-parse')).default;
-      const data = await pdfParse(buffer);
-      return data.text;
+      // Try pdf-parse first, but with better error handling
+      try {
+        const pdfParse = (await import('pdf-parse')).default;
+        const data = await pdfParse(buffer);
+        if (data.text && data.text.length > 50) {
+          return data.text;
+        }
+      } catch (pdfError) {
+        console.warn(`PDF parsing failed, using Gemini AI for extraction:`, pdfError.message);
+      }
+      
+      // Fallback: Use Gemini AI to extract text from PDF content
+      return await extractTextWithAI(buffer, filename);
+      
     } else if (ext === 'docx') {
       const result = await mammoth.extractRawText({ buffer });
       return result.value;
@@ -34,7 +78,7 @@ async function extractTextFromBuffer(buffer: Buffer, filename: string): Promise<
     return buffer.toString('utf-8');
   } catch (error) {
     console.error(`Error extracting text from ${filename}:`, error);
-    // Fallback to basic text extraction for robust parsing
+    // Final fallback to basic text extraction
     return buffer.toString('utf-8', 0, Math.min(buffer.length, 2000));
   }
 }
