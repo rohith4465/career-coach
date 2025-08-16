@@ -1,0 +1,164 @@
+You are building a Resume Analyzer + Career Coach web app.  
+The system must follow this exact pipeline:
+
+---
+
+## 1. Upload & Input
+- Accept resume (PDF/DOCX). Parse it into structured JSON snapshot.
+- JD (Job Description) is **optional**:
+  - If JD provided (text or link), run ATS match mode.
+  - If no JD, run Generic Quality mode.
+- Provide a "Role Picker" fallback (e.g., Data Analyst, Lawyer, Full-Stack Dev) that pulls a standard JD template if JD is missing.
+
+---
+
+## 2. Parse (Snapshot)
+Endpoint: `/parse`  
+Output structured JSON:
+{
+  "name": "...",
+  "email": "...",
+  "phone": "...",
+  "links": ["linkedin", "github"],
+  "education": [{degree, institute, years}],
+  "experience": [{role, org, duration, bullets}],
+  "skills": {technical:[], soft:[], tools:[]},
+  "warnings": []
+}
+
+UI: Snapshot card (Education table, Experience bullets, Skills grouped).
+
+---
+
+## 3. Analyze Resume
+Endpoint: `/analyze`  
+
+### Mode A – With JD
+- ATS Score (0–100) with ring gauge.
+- Strengths (matched keywords).
+- Missing keywords.
+- Red flags (gaps, formatting issues, images, no metrics).
+- Skill heatmap (resume vs JD requirement).
+
+### Mode B – Without JD
+- Quality Score (0–100).
+- Weak verbs list.
+- Metric opportunities (bullets missing numbers/%/$).
+- Format issues.
+- Inferred likely roles.
+
+Sample Output:
+{
+  "ats_score": 76,
+  "strengths": [],
+  "missing_keywords": [],
+  "red_flags": [],
+  "skill_match": [{skill, resume:0.6, jd:1.0}],
+  "quality_score": 72,
+  "weak_verbs": [],
+  "metric_opportunities": []
+}
+
+UI: Progress bar + chips + heatmap chart.
+
+---
+
+## 4. AI Suggestions (Coach)
+Endpoint: `/coach`  
+LLM must:
+- Rewrite 3–5 weak bullets into strong action+result format.
+- Suggest role-specific improvements (from JD if available, else generic).
+- Generate 2–3 resume headline/title ideas.
+- Provide one-line career fit summary.
+
+Output:
+{
+  "summary": "...",
+  "bullet_rewrites": [{old:"...", new:"..."}],
+  "role_specific_tips": [],
+  "headline_suggestions": []
+}
+
+UI: Show rewrites (with copy/apply toggle).
+
+---
+
+## 5. Career Plan (Personalized 90-day Roadmap)
+Endpoint: `/career-plan`  
+LLM must generate:
+- Target role + fit summary.
+- 30-60-90 day timeline (actions grouped).
+- Skill roadmap (skill, current%, target%, actions[]).
+- Suggested projects (title, why, deliverable).
+- Portfolio artifacts to build.
+- Networking plan (targets, scripts, cadence).
+- Weekly routine (short tasks).
+- KPI targets (measurable).
+- Optional practice prompts.
+
+Output:
+{
+  "target_role": "...",
+  "fit_summary": "...",
+  "timeline": {"days_0_30":[], "days_31_60":[], "days_61_90":[]},
+  "skill_roadmap": [],
+  "projects": [],
+  "portfolio": [],
+  "networking": {...},
+  "weekly_routine": [],
+  "kpi_targets": [],
+  "resources": {...}
+}
+
+UI: New "Career Plan" tab with cards for Timeline, Skills, Projects, KPIs.
+
+---
+
+## 6. Export Report
+Endpoint: `/export`  
+Generates PDF with 4 sections:
+1. Snapshot  
+2. ATS/Quality Analysis (score, heatmap, keywords)  
+3. AI Suggestions (rewrites, tips, headlines)  
+4. Career Plan (timeline, skills, KPIs, networking)
+
+PDF design: Clean, table for snapshot, charts for skills, checklist boxes for KPIs.
+
+---
+
+## 7. Extra Features (Unique Differentiators)
+- Action Verb Analyzer: highlight weak verbs → suggest stronger ones.
+- Metric Hunter: detect bullets without %/$/# → prompt user to quantify.
+- Skill Heatmap bars: resume vs JD (or template JD).
+- Resume Headline Generator: catchy role-fit titles.
+- One-click JD Autofill (if link pasted).
+- Optional Multi-JD Compare (later upgrade).
+
+---
+
+## 8. UI Flow (Frontend)
+Buttons:
+- **Analyze Resume** (primary → runs parse+analyze)
+- **AI Suggestions** (secondary → runs coach, enabled after Analyze)
+- **Career Plan** (secondary → enabled after Analyze)
+- **Export Report** (ghost → enabled after Suggestions/Plan ready)
+
+UI Guards:
+- Disable Analyze until resume uploaded.
+- JD optional. If missing, show Quality Score mode.
+- If JD later added, show "Re-analyze for ATS".
+- Skeleton loaders instead of nulls.
+- Toasts for errors.
+
+---
+
+## 9. Reliability & Infra
+- Use requestId in logs for trace.
+- Retry on 429/5xx (max 2).
+- Cache parse results via hash(file).
+- Timeouts: parse 20s, analyze 15s, coach 40s.
+- Ephemeral mode by default (no data stored unless user opts in).
+
+---
+
+Follow this spec exactly. Output must always be structured JSON as defined for each endpoint.  
