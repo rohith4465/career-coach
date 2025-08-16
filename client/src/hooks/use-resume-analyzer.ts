@@ -23,6 +23,7 @@ export interface UseResumeAnalyzerReturn {
   isCoaching: boolean;
   isPlanning: boolean;
   isExporting: boolean;
+  isUpdating: boolean;
   
   // Actions
   uploadResume: (file: File) => Promise<void>;
@@ -31,6 +32,7 @@ export interface UseResumeAnalyzerReturn {
   getCoaching: () => Promise<void>;
   getCareerPlan: () => Promise<void>;
   exportReport: () => Promise<void>;
+  updateSnapshot: (updatedSnapshot: ResumeSnapshot) => Promise<void>;
   
   // Navigation
   setActiveTab: (tab: string) => void;
@@ -166,6 +168,30 @@ export function useResumeAnalyzer(requestId: string, setActiveTab?: (tab: string
     },
   });
 
+  // Update snapshot mutation
+  const updateMutation = useMutation({
+    mutationFn: async (updatedSnapshot: ResumeSnapshot) => {
+      if (!resumeId) throw new Error('No resume uploaded');
+
+      const response = await apiRequest('POST', '/api/update-snapshot', {
+        resumeId,
+        snapshot: updatedSnapshot,
+        requestId,
+      });
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setSnapshot(data.snapshot);
+      // Reset analysis and coaching when snapshot is updated
+      setAnalysis(null);
+      setCoaching(null);
+      setCareerPlan(null);
+      setIsAnalysisConfirmed(false);
+      setIsCoachingConfirmed(false);
+    },
+  });
+
   const confirmParsing = () => {
     setIsParsingConfirmed(true);
   };
@@ -190,6 +216,7 @@ export function useResumeAnalyzer(requestId: string, setActiveTab?: (tab: string
     isCoaching: coachingMutation.isPending,
     isPlanning: careerPlanMutation.isPending,
     isExporting: exportMutation.isPending,
+    isUpdating: updateMutation.isPending,
     
     // Actions
     uploadResume: uploadMutation.mutateAsync,
@@ -199,6 +226,7 @@ export function useResumeAnalyzer(requestId: string, setActiveTab?: (tab: string
     getCoaching: coachingMutation.mutateAsync,
     getCareerPlan: careerPlanMutation.mutateAsync,
     exportReport: exportMutation.mutateAsync,
+    updateSnapshot: updateMutation.mutateAsync,
     
     // Navigation
     setActiveTab: setActiveTab || (() => {}),

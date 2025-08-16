@@ -14,6 +14,7 @@ export const API_ENDPOINTS = {
   COACH: '/api/coach',
   CAREER_PLAN: '/api/career-plan',
   EXPORT: '/api/export',
+  UPDATE_SNAPSHOT: '/api/update-snapshot',
   ROLE_TEMPLATES: '/api/role-templates',
   HEALTH: '/api/health',
 } as const;
@@ -35,6 +36,7 @@ export const TIMEOUTS = {
   COACH: 40000,    // 40s
   CAREER_PLAN: 40000, // 40s
   EXPORT: 30000,   // 30s
+  UPDATE: 10000,   // 10s
 } as const;
 
 // Score thresholds for color coding

@@ -140,6 +140,12 @@ export const exportRequestSchema = z.object({
   requestId: z.string()
 });
 
+export const updateSnapshotRequestSchema = z.object({
+  resumeId: z.string(),
+  snapshot: resumeSnapshotSchema,
+  requestId: z.string()
+});
+
 // Insert schemas
 export const insertResumeSchema = createInsertSchema(resumes).omit({
   id: true,

@@ -11,7 +11,8 @@ import {
   analyzeRequestSchema, 
   coachRequestSchema, 
   careerPlanRequestSchema, 
-  exportRequestSchema 
+  exportRequestSchema,
+  updateSnapshotRequestSchema 
 } from "@shared/schema";
 
 const upload = multer({ 
@@ -300,6 +301,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error(`Export error [${req.body.requestId}]:`, error);
       res.status(500).json({ 
         error: error instanceof Error ? error.message : "Export failed" 
+      });
+    }
+  });
+
+  // Update snapshot endpoint
+  app.post("/api/update-snapshot", async (req, res) => {
+    try {
+      const { resumeId, snapshot, requestId } = updateSnapshotRequestSchema.parse(req.body);
+      
+      const resume = await storage.getResume(resumeId);
+      if (!resume) {
+        return res.status(404).json({ error: "Resume not found" });
+      }
+
+      const session = await storage.createSession({
+        resumeId,
+        requestId,
+        status: "updating",
+        ephemeral: true
+      });
+
+      // Update the snapshot in storage
+      await storage.updateResumeSnapshot(resumeId, snapshot);
+      
+      // Get updated resume
+      const updatedResume = await storage.getResume(resumeId);
+      
+      await storage.updateSessionStatus(session.id, "complete");
+
+      res.json({
+        snapshot: updatedResume?.snapshot,
+        requestId
+      });
+
+    } catch (error) {
+      console.error(`Update snapshot error [${req.body.requestId}]:`, error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Update failed" 
       });
     }
   });
