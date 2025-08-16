@@ -213,7 +213,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             resume.analysis!, 
             resume.jobDescription || undefined
           ),
-          40000 // 40s timeout
+          90000 // 90s timeout - increased for complex AI analysis
         )
       );
 
@@ -259,7 +259,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             resume.coaching!,
             resume.analysis!.inferred_roles?.[0]
           ),
-          40000 // 40s timeout
+          90000 // 90s timeout - increased for complex AI analysis
         )
       );
 
