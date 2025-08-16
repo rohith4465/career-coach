@@ -1,14 +1,14 @@
 import { type ResumeSnapshot } from "@shared/schema";
 import { createHash } from "crypto";
+import * as mammoth from "mammoth";
 
 // Simplified parser - in production would use libraries like pdf-parse, mammoth
 export async function parseResumeFile(buffer: Buffer, filename: string): Promise<{ snapshot: ResumeSnapshot; hash: string }> {
   // Generate file hash for caching
   const hash = createHash('sha256').update(buffer).digest('hex');
   
-  // Basic text extraction simulation
-  // In production, use pdf-parse for PDFs and mammoth for DOCX
-  const text = extractTextFromBuffer(buffer, filename);
+  // Extract text from PDF/DOCX files
+  const text = await extractTextFromBuffer(buffer, filename);
   
   // Parse structured data from text
   const snapshot = parseStructuredData(text);
@@ -16,20 +16,27 @@ export async function parseResumeFile(buffer: Buffer, filename: string): Promise
   return { snapshot, hash };
 }
 
-function extractTextFromBuffer(buffer: Buffer, filename: string): string {
-  // Simplified text extraction
-  // In production, implement proper PDF/DOCX parsing
+async function extractTextFromBuffer(buffer: Buffer, filename: string): Promise<string> {
   const ext = filename.toLowerCase().split('.').pop();
   
-  if (ext === 'pdf') {
-    // Would use pdf-parse library
-    return buffer.toString('utf-8', 0, Math.min(buffer.length, 1000));
-  } else if (ext === 'docx') {
-    // Would use mammoth library
-    return buffer.toString('utf-8', 0, Math.min(buffer.length, 1000));
+  try {
+    if (ext === 'pdf') {
+      // Dynamic import for pdf-parse to avoid module loading issues
+      const pdfParse = (await import('pdf-parse')).default;
+      const data = await pdfParse(buffer);
+      return data.text;
+    } else if (ext === 'docx') {
+      const result = await mammoth.extractRawText({ buffer });
+      return result.value;
+    }
+    
+    // Fallback for other text files
+    return buffer.toString('utf-8');
+  } catch (error) {
+    console.error(`Error extracting text from ${filename}:`, error);
+    // Fallback to basic text extraction for robust parsing
+    return buffer.toString('utf-8', 0, Math.min(buffer.length, 2000));
   }
-  
-  return buffer.toString('utf-8');
 }
 
 function parseStructuredData(text: string): ResumeSnapshot {
@@ -37,7 +44,7 @@ function parseStructuredData(text: string): ResumeSnapshot {
   // In production, use NLP libraries or regex patterns
   
   const emailMatch = text.match(/[\w\.-]+@[\w\.-]+\.\w+/);
-  const phoneMatch = text.match(/[\+]?[1-9]?[\d\s\-\(\)]{10,}/);
+  const phoneMatch = text.match(/(?:Mobile:|Phone:|Tel:)?\s*[\+]?[1-9]?[\d\s\-\(\)]{10,14}/);
   
   // Extract sections using basic heuristics
   const sections = extractSections(text);
@@ -57,10 +64,10 @@ function parseStructuredData(text: string): ResumeSnapshot {
 function extractSections(text: string): Record<string, string> {
   const sections: Record<string, string> = {};
   
-  // Basic section detection
-  const educationMatch = text.match(/(?:EDUCATION|Education)([\s\S]*?)(?:EXPERIENCE|Experience|SKILLS|Skills|$)/i);
-  const experienceMatch = text.match(/(?:EXPERIENCE|Experience|WORK|Work)([\s\S]*?)(?:EDUCATION|Education|SKILLS|Skills|$)/i);
-  const skillsMatch = text.match(/(?:SKILLS|Skills|TECHNICAL|Technical)([\s\S]*?)(?:EDUCATION|Education|EXPERIENCE|Experience|$)/i);
+  // More comprehensive section detection
+  const educationMatch = text.match(/(?:EDUCATION|Education)([\s\S]*?)(?:WORK\s+EXPERIENCE|Work\s+Experience|EXPERIENCE|Experience|TECHNICAL\s+SKILLS|Technical\s+Skills|SKILLS|Skills|PROJECT|Project|$)/i);
+  const experienceMatch = text.match(/(?:WORK\s+EXPERIENCE|Work\s+Experience|EXPERIENCE|Experience)([\s\S]*?)(?:EDUCATION|Education|TECHNICAL\s+SKILLS|Technical\s+Skills|SKILLS|Skills|PROJECT|Project|$)/i);
+  const skillsMatch = text.match(/(?:TECHNICAL\s+SKILLS|Technical\s+Skills|SKILLS|Skills)([\s\S]*?)(?:PROJECT|Project|EDUCATION|Education|EXPERIENCE|Experience|$)/i);
   
   if (educationMatch) sections.education = educationMatch[1];
   if (experienceMatch) sections.experience = experienceMatch[1];
@@ -70,12 +77,25 @@ function extractSections(text: string): Record<string, string> {
 }
 
 function extractName(text: string): string | null {
-  // Basic name extraction from first lines
+  // Look for name at the beginning of the document
   const lines = text.split('\n').filter(line => line.trim().length > 0);
-  const firstLine = lines[0]?.trim();
   
-  if (firstLine && firstLine.length < 50 && !firstLine.includes('@') && !firstLine.includes('http')) {
-    return firstLine;
+  // Check first few lines for a name pattern
+  for (let i = 0; i < Math.min(3, lines.length); i++) {
+    const line = lines[i].trim();
+    
+    // Skip empty lines or lines with common non-name patterns
+    if (!line || line.includes('@') || line.includes('http') || 
+        line.includes('PDF') || line.length > 60 || line.length < 3) {
+      continue;
+    }
+    
+    // Check if it looks like a name (2-4 words, first letters capitalized)
+    const words = line.split(/\s+/);
+    if (words.length >= 2 && words.length <= 4 && 
+        words.every(word => word.match(/^[A-Z][a-z]+$/))) {
+      return line;
+    }
   }
   
   return null;
@@ -84,19 +104,28 @@ function extractName(text: string): string | null {
 function extractLinks(text: string): string[] {
   const links: string[] = [];
   
-  // LinkedIn
-  const linkedinMatch = text.match(/linkedin\.com\/in\/[\w\-]+/i);
-  if (linkedinMatch) links.push(linkedinMatch[0]);
+  // LinkedIn (more flexible matching)
+  if (text.match(/linkedin/i)) {
+    const linkedinMatch = text.match(/linkedin\.com\/in\/[\w\-]+/i);
+    links.push(linkedinMatch ? linkedinMatch[0] : 'LinkedIn Profile');
+  }
   
-  // GitHub
-  const githubMatch = text.match(/github\.com\/[\w\-]+/i);
-  if (githubMatch) links.push(githubMatch[0]);
+  // GitHub (more flexible matching)
+  if (text.match(/github/i)) {
+    const githubMatch = text.match(/github\.com\/[\w\-]+/i);
+    links.push(githubMatch ? githubMatch[0] : 'GitHub Profile');
+  }
   
-  // Other URLs
-  const urlMatches = text.match(/https?:\/\/[\w\.-]+/g);
+  // Google Scholar
+  if (text.match(/google\s+scholar/i)) {
+    links.push('Google Scholar');
+  }
+  
+  // Generic URLs
+  const urlMatches = text.match(/https?:\/\/[\w\.-]+[\w\/-]*/g);
   if (urlMatches) {
     links.push(...urlMatches.filter(url => 
-      !links.some(existing => existing.includes(url))
+      !links.some(existing => existing.includes(url.split('/')[2] || url))
     ));
   }
   
@@ -110,14 +139,31 @@ function extractEducation(text: string): Array<{ degree: string; institute: stri
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     
-    // Look for degree patterns
-    if (line.match(/bachelor|master|phd|doctorate|degree|bs|ms|ba|ma/i)) {
-      const yearMatch = line.match(/\b(19|20)\d{2}\b/g);
-      const years = yearMatch ? yearMatch.join('-') : '';
+    // Look for comprehensive degree/university patterns
+    if (line.match(/(?:university|college|institute|bachelor|master|phd|doctorate|degree|bs|ms|ba|ma|b\.tech|m\.tech|gpa)/i)) {
+      const yearMatch = line.match(/\b(19|20)\d{2}(?:\s*[-−]\s*(19|20)\d{2})?\b/g);
+      const years = yearMatch ? yearMatch[0] : '';
+      
+      // Try to separate institution and degree
+      const parts = line.split('|');
+      let institute = '';
+      let degree = '';
+      
+      if (parts.length >= 2) {
+        institute = parts[0].trim();
+        degree = parts[1].trim();
+      } else {
+        // If no pipe separator, try to detect university name
+        const universityMatch = line.match(/^([^\d]*?)(?:\s*\||\s*\d{4}|GPA)/i);
+        institute = universityMatch ? universityMatch[1].trim() : line;
+        degree = line.includes('Master') ? 'Master\'s Degree' : 
+                line.includes('Bachelor') ? 'Bachelor\'s Degree' : 
+                line.includes('B.Tech') ? 'B.Tech' : 'Degree';
+      }
       
       education.push({
-        degree: line,
-        institute: lines[i + 1]?.trim() || '',
+        degree: degree || 'Degree not specified',
+        institute: institute || 'Institution not specified',
         years
       });
     }
@@ -128,26 +174,44 @@ function extractEducation(text: string): Array<{ degree: string; institute: stri
 
 function extractExperience(text: string): Array<{ role: string; org: string; duration: string; bullets: string[] }> {
   const experience = [];
-  const sections = text.split(/\n\s*\n/); // Split by double newlines
+  const lines = text.split('\n').filter(line => line.trim().length > 0);
   
-  for (const section of sections) {
-    const lines = section.split('\n').filter(line => line.trim().length > 0);
-    if (lines.length < 2) continue;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
     
-    const firstLine = lines[0].trim();
-    const bullets = lines.slice(1).filter(line => 
-      line.trim().startsWith('•') || line.trim().startsWith('-') || line.trim().startsWith('*')
-    );
-    
-    if (bullets.length > 0) {
-      const yearMatch = firstLine.match(/\b(19|20)\d{2}\b/g);
+    // Look for job title patterns (role @ company - location, dates)
+    if (line.match(/\b(?:scientist|engineer|researcher|developer|manager|intern|analyst)\b.*@.*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|\d{4})/i)) {
+      const yearMatch = line.match(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}(?:[-−]\w+\s+\d{4})?/g);
+      const duration = yearMatch ? yearMatch[0] : '';
       
-      experience.push({
-        role: firstLine.split(/\s+at\s+|\s+@\s+/i)[0] || firstLine,
-        org: firstLine.split(/\s+at\s+|\s+@\s+/i)[1] || '',
-        duration: yearMatch ? yearMatch.join('-') : '',
-        bullets: bullets.map(bullet => bullet.replace(/^[\s•\-\*]+/, '').trim())
-      });
+      // Split role and organization
+      const atIndex = line.indexOf('@');
+      const dashIndex = line.indexOf(' - ');
+      
+      const role = atIndex > 0 ? line.substring(0, atIndex).trim() : line;
+      const orgPart = atIndex > 0 ? line.substring(atIndex + 1) : '';
+      const org = dashIndex > atIndex ? orgPart.substring(0, dashIndex - atIndex - 1).trim() : orgPart.trim();
+      
+      // Collect bullet points that follow
+      const bullets = [];
+      for (let j = i + 1; j < lines.length; j++) {
+        const bulletLine = lines[j].trim();
+        if (bulletLine.startsWith('•') || bulletLine.startsWith('-') || bulletLine.startsWith('*')) {
+          bullets.push(bulletLine.replace(/^[\s•\-\*]+/, '').trim());
+        } else if (bulletLine.match(/\b(?:scientist|engineer|researcher|developer|manager|intern|analyst)\b.*@/i) ||
+                  bulletLine.match(/^[A-Z][a-z]+.*:|^Technical\s+Skills/i)) {
+          break; // Next job or section
+        }
+      }
+      
+      if (bullets.length > 0) {
+        experience.push({
+          role: role,
+          org: org,
+          duration: duration,
+          bullets: bullets
+        });
+      }
     }
   }
   
@@ -155,22 +219,29 @@ function extractExperience(text: string): Array<{ role: string; org: string; dur
 }
 
 function extractSkills(text: string): { technical: string[]; soft: string[]; tools: string[] } {
-  const allSkills = text.split(/[,\n]/).map(skill => skill.trim()).filter(skill => skill.length > 0);
+  // Find the technical skills section
+  const skillsMatch = text.match(/(?:Technical\s+Skills|Programming\s+Languages)([\s\S]*?)(?:Project|Education|Experience|$)/i);
+  const skillsText = skillsMatch ? skillsMatch[1] : text;
   
-  const technicalKeywords = ['javascript', 'python', 'react', 'node', 'sql', 'java', 'c++', 'html', 'css'];
-  const toolKeywords = ['docker', 'kubernetes', 'aws', 'git', 'jenkins', 'jira', 'slack'];
-  const softKeywords = ['leadership', 'communication', 'teamwork', 'problem', 'analytical'];
+  const allSkills = skillsText.split(/[,\n:]/).map(skill => skill.trim()).filter(skill => skill.length > 1);
+  
+  const technicalKeywords = ['python', 'javascript', 'react', 'node', 'sql', 'java', 'c++', 'html', 'css', 'pytorch', 'tensorflow', 'php', 'c', 'r', 'd3'];
+  const toolKeywords = ['docker', 'kubernetes', 'aws', 'gcp', 'git', 'jenkins', 'spark', 'hadoop', 'mongodb', 'gradio', 'django', 'streamlit', 'fastapi', 'langchain', 'selenium', 'latex', 'opencv', 'nltk', 'scikit-learn', 'keras', 'faiss'];
+  const softKeywords = ['machine learning', 'deep learning', 'nlp', 'natural language processing', 'data science', 'big data', 'leadership', 'communication', 'teamwork', 'problem', 'analytical'];
   
   const technical = allSkills.filter(skill => 
-    technicalKeywords.some(keyword => skill.toLowerCase().includes(keyword))
+    technicalKeywords.some(keyword => skill.toLowerCase().includes(keyword.toLowerCase()))
   );
   
   const tools = allSkills.filter(skill => 
-    toolKeywords.some(keyword => skill.toLowerCase().includes(keyword))
+    toolKeywords.some(keyword => skill.toLowerCase().includes(keyword.toLowerCase())) &&
+    !technical.some(tech => tech.toLowerCase() === skill.toLowerCase())
   );
   
   const soft = allSkills.filter(skill => 
-    softKeywords.some(keyword => skill.toLowerCase().includes(keyword))
+    softKeywords.some(keyword => skill.toLowerCase().includes(keyword.toLowerCase())) &&
+    !technical.some(tech => tech.toLowerCase() === skill.toLowerCase()) &&
+    !tools.some(tool => tool.toLowerCase() === skill.toLowerCase())
   );
   
   return { technical, soft, tools };
