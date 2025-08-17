@@ -1,15 +1,19 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { User, Mail, Phone, ExternalLink, Calendar, MapPin, Award } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { User, Mail, Phone, ExternalLink, Calendar, MapPin, Award, Edit3 } from "lucide-react";
+import { useState } from "react";
 import type { UseResumeAnalyzerReturn } from "@/hooks/use-resume-analyzer";
+import EditableSnapshot from "@/components/EditableSnapshot";
 
 interface SnapshotTabProps {
   analyzer: UseResumeAnalyzerReturn;
 }
 
 export default function SnapshotTab({ analyzer }: SnapshotTabProps) {
-  const { snapshot, analysis } = analyzer;
+  const { snapshot, analysis, resumeId } = analyzer;
+  const [showEditMode, setShowEditMode] = useState(false);
 
   if (!snapshot) {
     return (
@@ -30,6 +34,20 @@ export default function SnapshotTab({ analyzer }: SnapshotTabProps) {
     );
   }
 
+  // Show editable snapshot if in edit mode
+  if (showEditMode && resumeId) {
+    return (
+      <EditableSnapshot 
+        resumeId={resumeId}
+        snapshot={snapshot}
+        onSnapshotUpdate={(newSnapshot) => {
+          // Update analyzer state when snapshot changes
+          analyzer.updateSnapshot?.(newSnapshot);
+        }}
+      />
+    );
+  }
+
   const atsScore = analysis?.ats_score || analysis?.quality_score || 0;
   const currentRole = snapshot.experience?.[0]?.role || "Professional";
   const currentCompany = snapshot.experience?.[0]?.org || "";
@@ -40,6 +58,18 @@ export default function SnapshotTab({ analyzer }: SnapshotTabProps) {
 
   return (
     <div className="space-y-6" data-testid="snapshot-tab">
+      {/* Edit Button */}
+      <div className="flex justify-end">
+        <Button
+          onClick={() => setShowEditMode(true)}
+          variant="outline"
+          data-testid="button-edit-snapshot"
+        >
+          <Edit3 className="w-4 h-4 mr-2" />
+          Edit Resume Data
+        </Button>
+      </div>
+
       {/* Header Section */}
       <div className="grid md:grid-cols-3 gap-6">
         {/* ATS Score */}

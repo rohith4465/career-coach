@@ -30,6 +30,231 @@ function cleanPdfText(text: string): string {
   return cleaned.trim();
 }
 
+// Enhanced AI-powered structured data parsing
+async function parseStructuredDataWithAI(text: string): Promise<ResumeSnapshot> {
+  try {
+    const prompt = `Parse this resume text and extract structured information. Pay special attention to education section which might be embedded within other text.
+
+Resume Text:
+${text}
+
+Extract data in this exact JSON format:
+{
+  "name": "Full Name",
+  "email": "email@domain.com", 
+  "phone": "phone number",
+  "location": "city, state/country",
+  "linkedin": "linkedin profile",
+  "website": "personal website",
+  "personal_info": {
+    "name": "Full Name",
+    "email": "email@domain.com",
+    "phone": "phone number", 
+    "location": "city, state/country",
+    "linkedin": "linkedin profile",
+    "website": "personal website",
+    "summary": "professional summary"
+  },
+  "experience": [
+    {
+      "role": "Job Title",
+      "org": "Company Name", 
+      "location": "City, State",
+      "duration": "Start Date - End Date",
+      "bullets": ["Achievement 1", "Achievement 2"]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Degree Type",
+      "institute": "Institution Name",
+      "location": "City, State", 
+      "duration": "Start Date - End Date",
+      "gpa": "GPA if mentioned"
+    }
+  ],
+  "skills": {
+    "technical": ["skill1", "skill2"],
+    "soft": ["skill1", "skill2"], 
+    "tools": ["tool1", "tool2"]
+  },
+  "projects": [
+    {
+      "name": "Project Name",
+      "description": "Project description",
+      "technologies": ["tech1", "tech2"]
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Certification Name",
+      "issuer": "Issuing Organization",
+      "date": "Date obtained"
+    }
+  ]
+}
+
+IMPORTANT: 
+- Look for education information throughout the entire text, even if it appears embedded within other sections
+- Extract degree information like "M.Tech", "B.Tech", "Masters", "Bachelors", "MBA", etc.
+- Look for university/college names like "VIT", "Vellore Institute of Technology", etc.
+- Include graduation years, expected graduation dates
+- Don't miss education info even if it's in a summary or embedded in other sections`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-pro",
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "object",
+          properties: {
+            name: { type: "string" },
+            email: { type: "string" },
+            phone: { type: "string" },
+            location: { type: "string" },
+            linkedin: { type: "string" },
+            website: { type: "string" },
+            personal_info: {
+              type: "object",
+              properties: {
+                name: { type: "string" },
+                email: { type: "string" },
+                phone: { type: "string" },
+                location: { type: "string" },
+                linkedin: { type: "string" },
+                website: { type: "string" },
+                summary: { type: "string" }
+              }
+            },
+            experience: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  role: { type: "string" },
+                  org: { type: "string" },
+                  location: { type: "string" },
+                  duration: { type: "string" },
+                  bullets: { type: "array", items: { type: "string" } }
+                }
+              }
+            },
+            education: {
+              type: "array", 
+              items: {
+                type: "object",
+                properties: {
+                  degree: { type: "string" },
+                  institute: { type: "string" },
+                  location: { type: "string" },
+                  duration: { type: "string" },
+                  gpa: { type: "string" }
+                }
+              }
+            },
+            skills: {
+              type: "object",
+              properties: {
+                technical: { type: "array", items: { type: "string" } },
+                soft: { type: "array", items: { type: "string" } },
+                tools: { type: "array", items: { type: "string" } }
+              }
+            },
+            projects: {
+              type: "array",
+              items: {
+                type: "object", 
+                properties: {
+                  name: { type: "string" },
+                  description: { type: "string" },
+                  technologies: { type: "array", items: { type: "string" } }
+                }
+              }
+            },
+            certifications: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: { type: "string" },
+                  issuer: { type: "string" },
+                  date: { type: "string" }
+                }
+              }
+            }
+          }
+        }
+      },
+      contents: prompt,
+    });
+
+    const parsedData = JSON.parse(response.text || "{}");
+    
+    // Validate and structure the response
+    const snapshot: ResumeSnapshot = {
+      name: parsedData.name || "",
+      email: parsedData.email || "",
+      phone: parsedData.phone || "",
+      links: [parsedData.linkedin, parsedData.website].filter(Boolean),
+      // Remove personal_info as it's not in schema
+      experience: parsedData.experience || [],
+      education: parsedData.education || [],
+      skills: {
+        technical: parsedData.skills?.technical || [],
+        soft: parsedData.skills?.soft || [],
+        tools: parsedData.skills?.tools || []
+      },
+      warnings: parsedData.education && parsedData.education.length === 0 ? ["No education section found"] : []
+    };
+
+    console.log('📚 Education parsing result:', {
+      educationFound: snapshot.education.length > 0,
+      educationEntries: snapshot.education.length,
+      degrees: snapshot.education.map(edu => edu.degree),
+      institutes: snapshot.education.map(edu => edu.institute)
+    });
+
+    return snapshot;
+  } catch (error) {
+    console.error('AI parsing failed, falling back to basic parsing:', error);
+    return parseStructuredDataFallback(text);
+  }
+}
+
+// Fallback parsing function
+function parseStructuredDataFallback(text: string): ResumeSnapshot {
+  const lines = text.split('\n').map(line => line.trim()).filter(Boolean);
+  
+  // Extract basic information using regex patterns
+  const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+  const phoneRegex = /[\+]?[1-9]?[\d\s\-\(\)]{7,15}/g;
+  
+  const email = text.match(emailRegex)?.[0] || "";
+  const phone = text.match(phoneRegex)?.[0] || "";
+  
+  // Basic name extraction (first non-empty line that looks like a name)
+  const name = lines.find(line => 
+    line.length > 2 && line.length < 50 && 
+    /^[A-Za-z\s\.]+$/.test(line) && 
+    !line.includes('@') && !line.includes('http')
+  ) || "";
+
+  return {
+    name,
+    email,
+    phone,
+    links: [],
+    experience: [],
+    education: [], // This will be empty in fallback, triggering the warning
+    skills: {
+      technical: [],
+      soft: [],
+      tools: []
+    },
+    warnings: ["Education section not found - using AI fallback parser"]
+  };
+}
+
 async function extractTextWithAI(buffer: Buffer, filename: string): Promise<string> {
   try {
     const base64Data = buffer.toString('base64');
@@ -60,7 +285,7 @@ async function extractTextWithAI(buffer: Buffer, filename: string): Promise<stri
   }
 }
 
-// Simplified parser - in production would use libraries like pdf-parse, mammoth
+// Enhanced parser with better education extraction
 export async function parseResumeFile(buffer: Buffer, filename: string): Promise<{ snapshot: ResumeSnapshot; hash: string }> {
   // Generate file hash for caching
   const hash = createHash('sha256').update(buffer).digest('hex');
@@ -68,8 +293,8 @@ export async function parseResumeFile(buffer: Buffer, filename: string): Promise
   // Extract text from PDF/DOCX files
   const text = await extractTextFromBuffer(buffer, filename);
   
-  // Parse structured data from text
-  const snapshot = parseStructuredData(text);
+  // Parse structured data from text using AI
+  const snapshot = await parseStructuredDataWithAI(text);
   
   return { snapshot, hash };
 }

@@ -1,0 +1,71 @@
+
+Resume Analyzer
+
+
+Get Started
+Upload Resume
+Drop your resume here or browse
+
+PDF, DOCX up to 10MB
+
+Job Description (Optional)
+Paste JD link here...
+or
+Paste job description text...
+Or Pick a Role
+
+Select role template...
+Review Parsed Information
+Please check the "Snapshot" tab and confirm the information was parsed correctly before proceeding.
+
+
+Everything is parsed properly
+
+Analyze Resume
+Export Report
+Snapshot
+Analysis
+AI Coach
+Career Plan
+0
+ATS Score
+Needs Work
+Summary ANKAREDDI
+Summary ANKAREDDI V SAKETH MURTHY Hyderabad, Telangana +91 7989406203 saketh-murthy saketh.ankareddi at outlook.com Dedicated Civil Engineering student pursuing an Integrated M.Tech in Construction Technology and Management, with hands-on experience in structural analysis, steel design, construction planning, cost estimation, contract management and sustainable practices. Proficient in tools like AutoCAD, STAAD.Pro, Fusion 360 with practical exposure through industry internships and national-level competitions. Strong team collaboration, problem-solving, and communication skills, with a proven ability to contribute to both design and execution phases of real-world infrastructure projects. Education Vellore Institute of Technology, Chennai, India Integrated M.Tech in Construction Technology and Management Aug 2021
+
+1 year experience
+35 skills listed
+saketh.ankareddi@outlook.com
++917989406203
+Recent Experience
+Summary ANKAREDDI V SAKETH MURTHY Hyderabad, Telangana +91 7989406203 saketh-murthy saketh.ankareddi
+outlook.com Dedicated Civil Engineering student pursuing an Integrated M.Tech in Construction Technology and Management, with hands-on experience in structural analysis, steel design, construction planning, cost estimation, contract management and sustainable practices. Proficient in tools like AutoCAD, STAAD.Pro, Fusion 360 with practical exposure through industry internships and national-level competitions. Strong team collaboration, problem-solving, and communication skills, with a proven ability to contribute to both design and execution phases of real-world infrastructure projects. Education Vellore Institute of Technology, Chennai, India Integrated M.Tech in Construction Technology and Management Aug 2021
+
+May 2026 Relevant Coursework: Estimation and Costing, Construction Equipment Management, Construction Project Management, Construction Quality Control and Safety, Construction Contract Management, Engineering Mechanics, Mechanics of Solids, Structural Engineering, Foundation Engineering, Design and Analysis of Steel Structures, Design and Analysis of RCC Structures. Technical Skills Structural: AutoCAD, STAAD.Pro, Fusion 360, RCC Reinforcement BOQ Preparation, Steel Design, Structural Load Analysis, Steel Section BOQ Preparation, Detailing of Steel Structures Management: Excel, PowerPoint, Estimation and Costing, Construction Planning, Contract Documentation Soft Skills: Project Management, Team Collaboration, Problem-Solving, Attention to Detail, Effective Communication Work Experience Intern, Engineering Department Tata Projects, Hyderabad, India Oct 2023 Dec 2023 - Prepared RCC Reinforcement BOQ for the Flue Gas Desulphurisation System project at Vallur Thermal Power Station (3x500 MW). - Reviewed design documents and drawings, gaining exposure to structural layout and component specification. - Collaborated across department for documentation, estimation and project coordination. Projects Sustainable Contracting Practices in Construction: Integrating Environmental and Social Criteria - Researched and analyzed sustainability integration in Indian construction contracts. - Explored global and Indian policy frameworks, ESG integration, contractor capabilities, and SDG alignment. - Proposed actionable recommendations including financial incentives, training programs, and regulatory updates. Steel Roof Structure Design and Analysis Award Competition 2024 (Finalist) Ambaji Railway Station, Gujarat INSDAG National - Designed and analyzed a steel roof using STAAD.Pro and AutoCAD per IS 800 and IS 875 standards. - Performed member optimization and detailing of structural joints -Welding and bolting design. - Integrated design with functional planning to align with station requirements. - Qualified as a finalist in the national-level competition, showcasing structural design competency. Geopolymer Foam Concrete Material Testing - Conducted tests on geopolymer foam concrete for compressive strength, water absorption, XRD, and SEM. - Evaluated suitability of sustainable materials for structural and non-structural applications. Feb 2025 Certifications Bentley Education - BIM Curriculum Intermediate - Well-versed in BIM workflows, structural design, coordination, and 3D modeling. - Completed structured training modules on BIM applications in infrastructure and building projects. Advanced Drone Innovations (ADI) Design & Technology IIT Hyderabad - Skilled in drone-based autonomous programming based on geospatial coordinates. Dec 2024
+
+Skills Overview
+Technical
+
+AutoCAD
+BIM
+Excel
+Fusion 360
+PowerPoint
+STAAD.Pro
+Tools
+
+AutoCAD
+BIM
+Excel
+Fusion 360
+PowerPoint
+STAAD.Pro
+Soft Skills
+
+Attention to Detail
+ESG integration
+Effective Communication Work Experience Intern
+Engineering Department Tata Projects
++19 more
+⚠️ Parsing Warnings
+No education section found

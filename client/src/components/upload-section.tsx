@@ -40,9 +40,26 @@ export default function UploadSection({ analyzer }: UploadSectionProps) {
   };
 
   const handleAnalyze = async () => {
+    // Enforce compulsory role/JD selection
+    const hasJobContext = jobDescription.trim() || jobUrl.trim() || selectedRole;
+    if (!hasJobContext) {
+      toast({
+        title: "Selection Required",
+        description: "Please provide a job description, job URL, or select a target role before analyzing.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
-      const jd = jobDescription || (selectedRole ? ROLE_TEMPLATES[selectedRole] : undefined);
-      await analyzer.analyzeResume(jd, selectedRole);
+      let mode = "quality";
+      if (jobDescription.trim() || jobUrl.trim()) {
+        mode = "jd";
+      } else if (selectedRole) {
+        mode = `role:${selectedRole}`;
+      }
+
+      await analyzer.analyzeResume(mode, jobDescription || jobUrl);
       toast({
         title: "Analysis Complete",
         description: "Resume analysis completed successfully!",
@@ -190,7 +207,7 @@ export default function UploadSection({ analyzer }: UploadSectionProps) {
         <Button
           className="w-full bg-primary text-white hover:bg-blue-700"
           onClick={handleAnalyze}
-          disabled={!analyzer.resumeId || !analyzer.isParsingConfirmed || analyzer.isAnalyzing}
+          disabled={!analyzer.resumeId || !analyzer.isParsingConfirmed || analyzer.isAnalyzing || (!jobDescription.trim() && !jobUrl.trim() && !selectedRole)}
           data-testid="button-analyze-resume"
         >
           <i className="fas fa-search mr-2"></i>

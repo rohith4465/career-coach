@@ -327,6 +327,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update Snapshot endpoint
+  app.post('/api/update-snapshot', async (req, res) => {
+    try {
+      const { resumeId, snapshot, requestId } = req.body;
+      
+      if (!resumeId || !snapshot) {
+        return res.status(400).json({ message: 'Missing required fields' });
+      }
+      
+      // Update resume snapshot in storage
+      await storage.updateResumeSnapshot(resumeId, snapshot);
+      
+      res.json({ 
+        message: 'Snapshot updated successfully',
+        resumeId 
+      });
+    } catch (error) {
+      console.error('Update snapshot error:', error);
+      res.status(500).json({ message: 'Failed to update snapshot' });
+    }
+  });
+
   // Export endpoint
   app.post("/api/export", async (req, res) => {
     try {
