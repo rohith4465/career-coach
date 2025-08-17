@@ -155,8 +155,12 @@ export function sanitizeCoaching(
     coaching.action_plan = generateRuleBasedActionPlan(resume, analysis, roleTemplate);
   }
   
-  // Ensure keyword pack uses actual missing keywords
-  coaching.keyword_pack = missingKeywords.slice(0, 30);
+  // Generate relevant keyword pack based on resume background
+  const educationKeywords = resume.education?.[0]?.degree?.includes('Construction') || resume.education?.[0]?.degree?.includes('Civil') ? 
+    ['Project Management', 'Construction Planning', 'Site Engineering', 'Quality Control', 'AutoCAD', 'Primavera P6', 'IS Codes', 'Structural Analysis', 'Construction Materials', 'Risk Assessment', 'BIM', 'Cost Estimation', 'Safety Management', 'Concrete Technology', 'Steel Structures'] :
+    missingKeywords.slice(0, 15);
+  
+  coaching.keyword_pack = [...new Set([...educationKeywords, ...missingKeywords])].slice(0, 15);
   
   return coaching;
 }

@@ -36,12 +36,12 @@ export default function AICoachTab({ data }: { data: CoachData }) {
     const steps: ActionStep[] = [];
     let stepCounter = 1;
 
-    // Parse immediate improvements
-    if (coaching.immediate_improvements?.length > 0) {
-      coaching.immediate_improvements.forEach((improvement: string, index: number) => {
+    // Parse format suggestions as immediate improvements
+    if (coaching.format_suggestions?.length > 0) {
+      coaching.format_suggestions.forEach((improvement: string, index: number) => {
         steps.push({
           step: stepCounter++,
-          title: `Immediate Improvement ${index + 1}`,
+          title: `Format Enhancement ${index + 1}`,
           description: improvement,
           timeframe: "1-3 days",
           priority: "high"
@@ -49,9 +49,9 @@ export default function AICoachTab({ data }: { data: CoachData }) {
       });
     }
 
-    // Parse role-specific tips
-    if (coaching.role_specific_tips?.length > 0) {
-      coaching.role_specific_tips.forEach((tip: string, index: number) => {
+    // Parse experience recommendations as role-specific tips
+    if (coaching.experience_recommendations?.length > 0) {
+      coaching.experience_recommendations.forEach((tip: string, index: number) => {
         steps.push({
           step: stepCounter++,
           title: `Role-Specific Enhancement ${index + 1}`,
@@ -62,15 +62,31 @@ export default function AICoachTab({ data }: { data: CoachData }) {
       });
     }
 
-    // Parse bullet rewrites
-    if (coaching.bullet_rewrites?.length > 0) {
-      coaching.bullet_rewrites.forEach((rewrite: any, index: number) => {
+    // Parse bullet improvements
+    if (coaching.bullet_improvements?.length > 0) {
+      coaching.bullet_improvements.forEach((improvement: any, index: number) => {
+        const desc = typeof improvement === 'string' ? improvement : 
+                    improvement.new ? `${improvement.old} → ${improvement.new}` : 
+                    improvement.description || improvement;
         steps.push({
           step: stepCounter++,
-          title: `Bullet Point Rewrite ${index + 1}`,
-          description: `Original: "${rewrite.old}" → Improved: "${rewrite.new}"`,
+          title: `Bullet Enhancement ${index + 1}`,
+          description: desc,
           timeframe: "30 minutes",
           priority: "high"
+        });
+      });
+    }
+
+    // Parse priority actions as next steps
+    if (coaching.priority_actions?.length > 0) {
+      coaching.priority_actions.forEach((action: string, index: number) => {
+        steps.push({
+          step: stepCounter++,
+          title: `Priority Action ${index + 1}`,
+          description: action,
+          timeframe: "1 week",
+          priority: "medium"
         });
       });
     }
@@ -81,8 +97,9 @@ export default function AICoachTab({ data }: { data: CoachData }) {
   const actionSteps = parseActionSteps((data as any).coaching || data);
 
   const copyKeywords = async () => {
-    if (data.keyword_pack?.length > 0) {
-      await navigator.clipboard.writeText(data.keyword_pack.join(", "));
+    const keywords = (data as any).coaching?.keyword_pack || data.keyword_pack || [];
+    if (keywords.length > 0) {
+      await navigator.clipboard.writeText(keywords.join(", "));
     }
   };
 
@@ -202,7 +219,7 @@ export default function AICoachTab({ data }: { data: CoachData }) {
                 </p>
               </div>
               <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                {Math.round((completedSteps.size / actionSteps.length) * 100)}%
+{actionSteps.length > 0 ? Math.round((completedSteps.size / actionSteps.length) * 100) : 0}%
               </div>
             </div>
           </div>
@@ -215,13 +232,15 @@ export default function AICoachTab({ data }: { data: CoachData }) {
           Top 5 Bullet Improvements
         </h4>
         <div className="grid md:grid-cols-2 gap-4">
-          {(data.bullet_improvements || []).map((improvement, i) => (
+          {((data as any).coaching?.bullet_improvements || data.bullet_improvements || []).map((improvement, i) => (
             <Card key={i} className="border-l-4 border-l-blue-500" data-testid={`improvement-card-${i}`}>
               <CardContent className="p-4 space-y-2">
                 <span className="text-xs uppercase tracking-wide text-blue-600 dark:text-blue-400 font-medium">
                   Writing Tips
                 </span>
-                <p className="text-gray-700 dark:text-gray-300 text-sm">{improvement}</p>
+                <p className="text-gray-700 dark:text-gray-300 text-sm">
+                  {typeof improvement === 'string' ? improvement : improvement.description || improvement.new || 'No improvement text available'}
+                </p>
                 
                 {/* Evidence indicator */}
                 <div className="text-xs text-gray-500 dark:text-gray-400 italic">
@@ -282,7 +301,7 @@ export default function AICoachTab({ data }: { data: CoachData }) {
             onClick={copyKeywords} 
             variant="outline" 
             size="sm"
-            disabled={!data.keyword_pack?.length}
+            disabled={!((data as any).coaching?.keyword_pack || data.keyword_pack)?.length}
             data-testid="button-copy-keywords"
           >
             <Copy className="w-4 h-4 mr-1" />
@@ -292,7 +311,7 @@ export default function AICoachTab({ data }: { data: CoachData }) {
         <Card>
           <CardContent className="p-6">
             <div className="flex flex-wrap gap-2" data-testid="keyword-pack-list">
-              {(data.keyword_pack || []).map((keyword, i) => (
+              {((data as any).coaching?.keyword_pack || data.keyword_pack || []).map((keyword, i) => (
                 <span 
                   key={i} 
                   className="px-2 py-1 rounded-full bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300 text-sm"
