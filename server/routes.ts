@@ -521,7 +521,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enhanced career plan GET endpoint
+  // Dynamic career plan GET endpoint - uses all accumulated analysis data
   app.get("/api/enhanced-career-plan/:resumeId/:targetRole?", async (req, res) => {
     try {
       const { resumeId, targetRole } = req.params;
@@ -531,199 +531,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Resume not found" });
       }
 
+      // Must have analysis data to generate dynamic career plan
+      if (!resume.analysis) {
+        return res.status(400).json({ error: "Resume analysis required for career planning" });
+      }
+
       // Extract role from resume mode if not provided in params
       const selectedRole = targetRole || (resume.mode?.includes(':') ? resume.mode.split(':')[1] : 'professional');
-      console.log(`🎯 Career Plan for role: ${selectedRole}`);
+      console.log(`🎯 Dynamic Career Plan for role: ${selectedRole}`);
       
-      // Create dynamic career plan based on selected role
-      let careerPlan: any;
+      // Import dynamic career plan service
+      const { generateDynamicCareerPlan } = await import('./services/dynamic-career-plan');
       
-      if (selectedRole === 'lawyer') {
-        careerPlan = {
-          targetRole: 'Lawyer',
-          readinessScore: 45,
-          timeToReady: "12-18 months",
-          currentLevel: "Law Student/Graduate",
-          roadmap: {
-            month1: {
-              title: "Legal Foundation & Bar Prep",
-              tasks: [
-                "Complete bar examination preparation course",
-                "Study constitutional law and civil procedure", 
-                "Practice legal writing and case analysis",
-                "Join local bar association as student member"
-              ],
-              resources: [
-                { type: "Coursera", title: "Introduction to American Law", url: "https://coursera.org/learn/american-law" },
-                { type: "YouTube", title: "Bar Exam Preparation", url: "https://youtube.com/watch?v=legal-prep" }
-              ]
-            },
-            month2: {
-              title: "Specialization & Practice",
-              tasks: [
-                "Choose legal specialization area",
-                "Complete internship at law firm",
-                "Develop client communication skills", 
-                "Build professional legal network"
-              ],
-              resources: [
-                { type: "YouTube", title: "Legal Practice Management", url: "https://youtube.com/watch?v=legal-practice" },
-                { type: "Coursera", title: "Legal Ethics", url: "https://coursera.org/learn/legal-ethics" }
-              ]
-            },
-            month3: {
-              title: "Career Development",
-              tasks: [
-                "Pass bar examination",
-                "Secure junior associate position",
-                "Develop courtroom presentation skills",
-                "Build client portfolio"
-              ],
-              resources: [
-                { type: "YouTube", title: "Courtroom Advocacy Skills", url: "https://youtube.com/watch?v=courtroom-skills" },
-                { type: "Coursera", title: "Legal Career Development", url: "https://coursera.org/learn/legal-career" }
-              ]
-            }
-          },
-          skills: {
-            current: Array.isArray(resume.snapshot?.skills) ? resume.snapshot.skills : 
-                     (resume.snapshot?.skills?.technical || resume.snapshot?.skills?.soft || []),
-            gaps: ["Legal Research", "Case Analysis", "Client Relations", "Court Procedures", "Contract Law"]
-          },
-          projects: [
-            { title: "Legal Research Portfolio", tech: "Legal Writing", priority: "High" },
-            { title: "Mock Trial Participation", tech: "Advocacy Skills", priority: "High" },
-            { title: "Legal Clinic Volunteer Work", tech: "Client Service", priority: "Medium" }
-          ]
-        };
-      } else if (selectedRole === 'full-stack-developer') {
-        careerPlan = {
-          targetRole: 'Full Stack Developer',
-          readinessScore: 65,
-          timeToReady: "3-6 months",
-          currentLevel: "Entry Level",
-          roadmap: {
-            month1: {
-              title: "Foundation Building",
-              tasks: [
-                "Complete JavaScript fundamentals course",
-                "Build 2 simple projects with HTML/CSS/JS",
-                "Set up GitHub profile and portfolio",
-                "Learn Git version control basics"
-              ],
-              resources: [
-                { type: "YouTube", title: "JavaScript Full Course", url: "https://youtube.com/watch?v=PkZNo7MFNFg" },
-                { type: "Coursera", title: "Web Development Basics", url: "https://coursera.org/learn/web-development" }
-              ]
-            },
-            month2: {
-              title: "Framework Mastery",
-              tasks: [
-                "Learn React.js framework",
-                "Build 3 React projects",
-                "Understand component lifecycle",
-                "Practice state management"
-              ],
-              resources: [
-                { type: "YouTube", title: "React Complete Guide", url: "https://youtube.com/watch?v=Ke90Tje7VS0" },
-                { type: "Coursera", title: "React for Beginners", url: "https://coursera.org/learn/react" }
-              ]
-            },
-            month3: {
-              title: "Backend Development",
-              tasks: [
-                "Learn Node.js and Express",
-                "Understand databases (SQL/NoSQL)",
-                "Build REST APIs",
-                "Deploy applications to cloud"
-              ],
-              resources: [
-                { type: "YouTube", title: "Node.js Tutorial", url: "https://youtube.com/watch?v=TlB_eWDSMt4" },
-                { type: "Coursera", title: "Server-side Development", url: "https://coursera.org/learn/server-side" }
-              ]
-            }
-          },
-          skills: {
-            current: Array.isArray(resume.snapshot?.skills) ? resume.snapshot.skills : 
-                     (resume.snapshot?.skills?.technical || resume.snapshot?.skills?.soft || []),
-            gaps: ["React", "Node.js", "TypeScript", "AWS", "MongoDB"]
-          },
-          projects: [
-            { title: "Portfolio Website", tech: "HTML/CSS/JS", priority: "High" },
-            { title: "Todo App", tech: "React", priority: "Medium" },
-            { title: "REST API", tech: "Node.js", priority: "Medium" }
-          ]
-        };
-      } else {
-        // Generic career plan for other roles
-        const roleTitle = selectedRole.replace('-', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
-        careerPlan = {
-          targetRole: roleTitle,
-          readinessScore: 50,
-          timeToReady: "6-12 months",
-          currentLevel: "Entry Level",
-          roadmap: {
-            month1: {
-              title: "Foundation Building",
-              tasks: [
-                `Learn ${roleTitle} fundamentals`,
-                "Build foundational knowledge",
-                "Network with professionals",
-                "Create learning plan"
-              ],
-              resources: [
-                { type: "YouTube", title: `${roleTitle} Basics`, url: "https://youtube.com/search?q=" + selectedRole },
-                { type: "Coursera", title: `Introduction to ${roleTitle}`, url: "https://coursera.org/search?query=" + selectedRole }
-              ]
-            },
-            month2: {
-              title: "Skill Development", 
-              tasks: [
-                "Develop core competencies",
-                "Gain practical experience",
-                "Complete relevant certifications",
-                "Build portfolio projects"
-              ],
-              resources: [
-                { type: "YouTube", title: `${roleTitle} Advanced`, url: "https://youtube.com/search?q=" + selectedRole + "+advanced" },
-                { type: "Coursera", title: `${roleTitle} Specialization`, url: "https://coursera.org/search?query=" + selectedRole + "+specialization" }
-              ]
-            },
-            month3: {
-              title: "Professional Growth",
-              tasks: [
-                "Apply for relevant positions",
-                "Build professional network", 
-                "Develop leadership skills",
-                "Pursue advanced opportunities"
-              ],
-              resources: [
-                { type: "YouTube", title: `${roleTitle} Career Tips`, url: "https://youtube.com/search?q=" + selectedRole + "+career" },
-                { type: "Coursera", title: `${roleTitle} Professional Development`, url: "https://coursera.org/search?query=" + selectedRole + "+professional" }
-              ]
-            }
-          },
-          skills: {
-            current: Array.isArray(resume.snapshot?.skills) ? resume.snapshot.skills : 
-                     (resume.snapshot?.skills?.technical || resume.snapshot?.skills?.soft || []),
-            gaps: ["Industry Knowledge", "Professional Skills", "Communication", "Leadership"]
-          },
-          projects: [
-            { title: `${roleTitle} Portfolio Project`, tech: "Industry Tools", priority: "High" },
-            { title: "Professional Development Plan", tech: "Career Planning", priority: "Medium" }
-          ]
-        };
-      }
-      
+      // Generate truly dynamic career plan using all accumulated data
+      const careerPlan = await withRetry(() => 
+        withTimeout(
+          generateDynamicCareerPlan(
+            resume.snapshot,
+            resume.analysis,
+            resume.coaching, // Include coaching insights if available
+            selectedRole
+          ),
+          60000 // 60s timeout for comprehensive analysis
+        )
+      );
+
+      // Store the dynamic career plan
+      await storage.updateResumeCareerPlan(resumeId, careerPlan);
+
       res.json({
         ...careerPlan,
+        generatedAt: new Date(),
         resumeId,
-        targetRole: selectedRole,
-        generatedAt: new Date().toISOString()
+        selectedRole,
+        isPersonalized: true
       });
 
     } catch (error) {
-      console.error("Enhanced career plan error:", error);
+      console.error(`Dynamic career plan error [${req.params.resumeId}]:`, error);
       res.status(500).json({ 
         error: error instanceof Error ? error.message : "Career plan generation failed" 
       });
