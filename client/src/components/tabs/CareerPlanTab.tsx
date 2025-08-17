@@ -21,10 +21,11 @@ export default function CareerPlanTab({ resumeId, targetRole }: CareerPlanTabPro
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedTimeframe, setSelectedTimeframe] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('weekly');
+  const [testRole, setTestRole] = useState<string>(targetRole || 'professional');
 
   // Fetch enhanced career plan
   const { data: careerPlan, isLoading: isLoadingPlan } = useQuery({
-    queryKey: ['/api/enhanced-career-plan', resumeId, targetRole],
+    queryKey: ['/api/enhanced-career-plan', resumeId, testRole],
     enabled: !!resumeId
   });
 
@@ -113,6 +114,32 @@ export default function CareerPlanTab({ resumeId, targetRole }: CareerPlanTabPro
 
   return (
     <div className="space-y-6" data-testid="career-plan-tab">
+      {/* Role Selection Test Buttons */}
+      <div className="flex flex-wrap gap-2 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
+        <p className="text-sm text-yellow-800 dark:text-yellow-200 mr-4">Test Dynamic Career Plans:</p>
+        <Button 
+          size="sm" 
+          variant={testRole === 'lawyer' ? 'default' : 'outline'}
+          onClick={() => setTestRole('lawyer')}
+        >
+          Lawyer
+        </Button>
+        <Button 
+          size="sm" 
+          variant={testRole === 'full-stack-developer' ? 'default' : 'outline'}
+          onClick={() => setTestRole('full-stack-developer')}
+        >
+          Full Stack Developer
+        </Button>
+        <Button 
+          size="sm" 
+          variant={testRole === 'professional' ? 'default' : 'outline'}
+          onClick={() => setTestRole('professional')}
+        >
+          Generic Professional
+        </Button>
+      </div>
+
       {/* Header with Readiness Score */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-6 rounded-lg">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -266,18 +293,24 @@ export default function CareerPlanTab({ resumeId, targetRole }: CareerPlanTabPro
               <div>
                 <h4 className="font-semibold mb-2">Current Skills:</h4>
                 <div className="flex flex-wrap gap-2">
-                  {(careerPlan as any)?.skills?.current?.map((skill: string, index: number) => (
-                    <Badge key={index} variant="default">{skill}</Badge>
-                  ))}
+                  {Array.isArray((careerPlan as any)?.skills?.current) ? 
+                    (careerPlan as any).skills.current.map((skill: string, index: number) => (
+                      <Badge key={index} variant="default">{skill}</Badge>
+                    )) : 
+                    <span className="text-sm text-gray-500">Loading skills...</span>
+                  }
                 </div>
               </div>
               
               <div>
                 <h4 className="font-semibold mb-2">Skills to Learn:</h4>
                 <div className="flex flex-wrap gap-2">
-                  {(careerPlan as any)?.skills?.gaps?.map((skill: string, index: number) => (
-                    <Badge key={index} variant="outline">{skill}</Badge>
-                  ))}
+                  {Array.isArray((careerPlan as any)?.skills?.gaps) ? 
+                    (careerPlan as any).skills.gaps.map((skill: string, index: number) => (
+                      <Badge key={index} variant="outline">{skill}</Badge>
+                    )) : 
+                    <span className="text-sm text-gray-500">Loading skill gaps...</span>
+                  }
                 </div>
               </div>
               

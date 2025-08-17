@@ -595,7 +595,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           },
           skills: {
-            current: resume.snapshot?.skills || [],
+            current: Array.isArray(resume.snapshot?.skills) ? resume.snapshot.skills : 
+                     (resume.snapshot?.skills?.technical || resume.snapshot?.skills?.soft || []),
             gaps: ["Legal Research", "Case Analysis", "Client Relations", "Court Procedures", "Contract Law"]
           },
           projects: [
@@ -652,7 +653,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           },
           skills: {
-            current: resume.snapshot?.skills || [],
+            current: Array.isArray(resume.snapshot?.skills) ? resume.snapshot.skills : 
+                     (resume.snapshot?.skills?.technical || resume.snapshot?.skills?.soft || []),
             gaps: ["React", "Node.js", "TypeScript", "AWS", "MongoDB"]
           },
           projects: [
@@ -711,7 +713,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           },
           skills: {
-            current: resume.snapshot?.skills || [],
+            current: Array.isArray(resume.snapshot?.skills) ? resume.snapshot.skills : 
+                     (resume.snapshot?.skills?.technical || resume.snapshot?.skills?.soft || []),
             gaps: ["Industry Knowledge", "Professional Skills", "Communication", "Leadership"]
           },
           projects: [
