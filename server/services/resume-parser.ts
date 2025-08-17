@@ -33,7 +33,15 @@ function cleanPdfText(text: string): string {
 // Enhanced AI-powered structured data parsing
 async function parseStructuredDataWithAI(text: string): Promise<ResumeSnapshot> {
   try {
-    const prompt = `Parse this resume text and extract structured information. Pay special attention to education section which might be embedded within other text.
+    const prompt = `CRITICAL PARSING TASK - Extract ALL information from this resume, with special focus on finding education data that might be anywhere in the text.
+
+EDUCATION SEARCH INSTRUCTIONS:
+1. Scan the ENTIRE resume text for ANY mention of education
+2. Look for degree keywords: B.Tech, M.Tech, Integrated M.Tech, Bachelor, Master, MBA, MS, BS, etc.
+3. Look for university keywords: VIT, Vellore Institute of Technology, University, College, Institute, IIT, etc.
+4. Education info can be in contact section, summary, experience descriptions, or anywhere
+5. Extract even partial education info (degree without university, or university without degree)
+6. If you find ANY education reference, it MUST be included in the education array
 
 Resume Text:
 ${text}
@@ -190,6 +198,47 @@ IMPORTANT:
 
     const parsedData = JSON.parse(response.text || "{}");
     
+    // Enhanced education extraction if main parsing missed it
+    let educationData = parsedData.education || [];
+    
+    if (!educationData || educationData.length === 0) {
+      console.log('🎓 Main parsing found no education, attempting enhanced extraction...');
+      
+      // Search for education keywords in the text
+      const educationKeywords = ['B.Tech', 'M.Tech', 'Integrated M.Tech', 'Bachelor', 'Master', 'MBA', 'VIT', 'Vellore Institute of Technology', 'University', 'College', 'Institute', 'graduated', 'studying', 'degree'];
+      const foundKeywords = educationKeywords.filter(keyword => 
+        text.toLowerCase().includes(keyword.toLowerCase())
+      );
+      
+      if (foundKeywords.length > 0) {
+        console.log('📚 Found education keywords, extracting:', foundKeywords);
+        
+        try {
+          const eduPrompt = `Extract ONLY education information from this text. Keywords found: ${foundKeywords.join(', ')}
+
+Text: ${text}
+
+Return education in JSON format: {"education": [{"degree": "degree name", "institute": "university/college name", "duration": "years or period"}]}
+
+Extract ANY education info you can find, even if incomplete.`;
+
+          const eduResponse = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            config: { responseMimeType: "application/json" },
+            contents: eduPrompt,
+          });
+
+          const eduResult = JSON.parse(eduResponse.text || '{"education": []}');
+          if (eduResult.education && eduResult.education.length > 0) {
+            educationData = eduResult.education;
+            console.log('✅ Enhanced extraction found education:', eduResult.education);
+          }
+        } catch (error) {
+          console.error('Enhanced education extraction failed:', error);
+        }
+      }
+    }
+    
     // Validate and structure the response
     const snapshot: ResumeSnapshot = {
       name: parsedData.name || "",
@@ -198,13 +247,13 @@ IMPORTANT:
       links: [parsedData.linkedin, parsedData.website].filter(Boolean),
       // Remove personal_info as it's not in schema
       experience: parsedData.experience || [],
-      education: parsedData.education || [],
+      education: educationData,
       skills: {
         technical: parsedData.skills?.technical || [],
         soft: parsedData.skills?.soft || [],
         tools: parsedData.skills?.tools || []
       },
-      warnings: (!parsedData.education || parsedData.education.length === 0) ? ["No education section found"] : []
+      warnings: (!educationData || educationData.length === 0) ? ["No education section found"] : []
     };
 
     console.log('📚 Education parsing result:', {
