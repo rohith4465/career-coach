@@ -2,11 +2,83 @@ import { type ResumeSnapshot } from "@shared/schema";
 import { createHash } from "crypto";
 import * as mammoth from "mammoth";
 import { GoogleGenAI } from "@google/genai";
+import { execSync } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
 
 // Initialize Gemini AI for PDF text extraction fallback
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
 // AI-powered text extraction as fallback for problematic PDFs
+// Python-based resume parsing using pyresparser
+async function parseWithPythonService(buffer: Buffer, filename: string): Promise<ResumeSnapshot> {
+  let tempFilePath: string | null = null;
+  
+  try {
+    // Create temporary file
+    const tempDir = os.tmpdir();
+    const fileExtension = path.extname(filename);
+    tempFilePath = path.join(tempDir, `resume_${Date.now()}${fileExtension}`);
+    
+    // Write buffer to temporary file
+    fs.writeFileSync(tempFilePath, buffer);
+    
+    // Get the path to our Python parser script
+    const pythonScriptPath = path.join(process.cwd(), 'server', 'resume_parser_service.py');
+    
+    // Execute Python parser
+    console.log('🐍 Running Python-based resume parser...');
+    const command = `python3 "${pythonScriptPath}" "${tempFilePath}" "${filename}"`;
+    const result = execSync(command, { 
+      encoding: 'utf-8',
+      timeout: 30000, // 30 second timeout
+      maxBuffer: 1024 * 1024 * 10 // 10MB max buffer
+    });
+    
+    // Parse the JSON result
+    const parsedData = JSON.parse(result);
+    
+    if (parsedData.error) {
+      throw new Error(`Python parser error: ${parsedData.error}`);
+    }
+    
+    console.log('✅ Python parser completed successfully');
+    console.log('📚 Education found:', parsedData.education?.length || 0, 'entries');
+    
+    // Convert to our ResumeSnapshot format
+    const snapshot: ResumeSnapshot = {
+      name: parsedData.name || "",
+      email: parsedData.email || "",
+      phone: parsedData.phone || "",
+      links: parsedData.links || [],
+      experience: parsedData.experience || [],
+      education: parsedData.education || [],
+      skills: {
+        technical: parsedData.skills?.technical || [],
+        soft: parsedData.skills?.soft || [],
+        tools: parsedData.skills?.tools || []
+      },
+      warnings: parsedData.warnings || []
+    };
+    
+    return snapshot;
+    
+  } catch (error) {
+    console.error('Python parser failed:', error);
+    throw new Error(`Python parsing failed: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    // Clean up temporary file
+    if (tempFilePath && fs.existsSync(tempFilePath)) {
+      try {
+        fs.unlinkSync(tempFilePath);
+      } catch (cleanupError) {
+        console.warn('Failed to cleanup temp file:', cleanupError);
+      }
+    }
+  }
+}
+
 // Enhanced text preprocessing to fix PDF extraction issues
 function cleanPdfText(text: string): string {
   // Step 1: Unicode normalization (handles ﬁ/ﬂ ligatures, smart quotes)
@@ -368,15 +440,30 @@ async function extractTextWithAI(buffer: Buffer, filename: string): Promise<stri
   }
 }
 
-// Enhanced parser with better education extraction
+// Enhanced parser with Python-based parsing and AI fallback
 export async function parseResumeFile(buffer: Buffer, filename: string): Promise<{ snapshot: ResumeSnapshot; hash: string }> {
   // Generate file hash for caching
   const hash = createHash('sha256').update(buffer).digest('hex');
   
-  // Extract text from PDF/DOCX files
-  const text = await extractTextFromBuffer(buffer, filename);
+  // Try Python-based parsing first (more reliable for structured data)
+  try {
+    console.log('🚀 Attempting Python-based parsing...');
+    const snapshot = await parseWithPythonService(buffer, filename);
+    
+    // Validate the parsed data
+    if (snapshot.name || snapshot.email || snapshot.education.length > 0 || snapshot.experience.length > 0) {
+      console.log('✅ Python parsing successful with structured data');
+      return { snapshot, hash };
+    } else {
+      console.log('⚠️ Python parsing returned minimal data, falling back to AI parsing');
+    }
+  } catch (error) {
+    console.log('❌ Python parsing failed, falling back to AI parsing:', error instanceof Error ? error.message : String(error));
+  }
   
-  // Parse structured data from text using AI
+  // Fallback to AI-based parsing
+  console.log('🔄 Using AI-based parsing as fallback...');
+  const text = await extractTextFromBuffer(buffer, filename);
   const snapshot = await parseStructuredDataWithAI(text);
   
   return { snapshot, hash };
