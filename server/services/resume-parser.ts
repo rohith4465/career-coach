@@ -7,6 +7,29 @@ import { GoogleGenAI } from "@google/genai";
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
 // AI-powered text extraction as fallback for problematic PDFs
+// Enhanced text preprocessing to fix PDF extraction issues
+function cleanPdfText(text: string): string {
+  // Step 1: Unicode normalization (handles ﬁ/ﬂ ligatures, smart quotes)
+  let cleaned = text.normalize("NFKC");
+  
+  // Step 2: Fix hyphenated line breaks (Communication becomes Commu-\nnication)
+  cleaned = cleaned.replace(/(\w)-\s*\n\s*(\w)/g, '$1$2');
+  
+  // Step 3: Normalize bullet points to consistent format
+  cleaned = cleaned.replace(/[•·‣⁃]/g, '\n- ');
+  
+  // Step 4: Collapse multiple spaces but preserve line structure
+  cleaned = cleaned.replace(/[ \t]+/g, ' ');
+  
+  // Step 5: Join soft line breaks within paragraphs (but keep section headers separate)
+  cleaned = cleaned.replace(/(?<!:)\n(?!\s*[A-Z][A-Za-z ]{2,}\s*$)/g, ' ');
+  
+  // Step 6: Standardize date range dashes
+  cleaned = cleaned.replace(/[–—]/g, '-');
+  
+  return cleaned.trim();
+}
+
 async function extractTextWithAI(buffer: Buffer, filename: string): Promise<string> {
   try {
     const base64Data = buffer.toString('base64');
@@ -20,11 +43,12 @@ async function extractTextWithAI(buffer: Buffer, filename: string): Promise<stri
             mimeType: "application/pdf"
           }
         },
-        "Extract all text content from this PDF resume. Return only the raw text, no formatting or analysis."
+        "Extract all text content from this PDF resume. Preserve line breaks and section structure. Return only the raw text, no formatting or analysis."
       ],
     });
 
-    return response.text || "Could not extract text from PDF";
+    const rawText = response.text || "Could not extract text from PDF";
+    return cleanPdfText(rawText);
   } catch (aiError) {
     console.error(`AI text extraction failed for ${filename}:`, aiError);
     // Final fallback: try to extract readable portions from buffer
@@ -32,7 +56,7 @@ async function extractTextWithAI(buffer: Buffer, filename: string): Promise<stri
     const readableText = text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, ' ')
                             .replace(/\s+/g, ' ')
                             .trim();
-    return readableText.substring(0, 3000);
+    return cleanPdfText(readableText.substring(0, 3000));
   }
 }
 
@@ -60,9 +84,9 @@ async function extractTextFromBuffer(buffer: Buffer, filename: string): Promise<
         const pdfParse = (await import('pdf-parse')).default;
         const data = await pdfParse(buffer);
         if (data.text && data.text.length > 50) {
-          return data.text;
+          return cleanPdfText(data.text);
         }
-      } catch (pdfError) {
+      } catch (pdfError: any) {
         console.warn(`PDF parsing failed, using Gemini AI for extraction:`, pdfError.message);
       }
       
@@ -84,24 +108,24 @@ async function extractTextFromBuffer(buffer: Buffer, filename: string): Promise<
 }
 
 function parseStructuredData(text: string): ResumeSnapshot {
-  // Simplified parsing logic
-  // In production, use NLP libraries or regex patterns
+  // Apply comprehensive preprocessing first
+  const cleanedText = cleanPdfText(text);
   
-  const emailMatch = text.match(/[\w\.-]+@[\w\.-]+\.\w+/);
-  const phoneMatch = text.match(/(?:Mobile:|Phone:|Tel:)?\s*[\+]?[1-9]?[\d\s\-\(\)]{10,14}/);
+  // Extract header information (name, email, phone)
+  const headerFields = extractHeaderFields(cleanedText);
   
-  // Extract sections using basic heuristics
-  const sections = extractSections(text);
+  // Extract sections using enhanced detection
+  const sections = extractSections(cleanedText);
   
   return {
-    name: extractName(text) || "Name not found",
-    email: emailMatch?.[0] || "",
-    phone: phoneMatch?.[0] || "",
-    links: extractLinks(text),
+    name: headerFields.name,
+    email: headerFields.email,
+    phone: headerFields.phone,
+    links: extractLinks(cleanedText),
     education: extractEducation(sections.education || ""),
     experience: extractExperience(sections.experience || ""),
-    skills: extractSkills(sections.skills || ""),
-    warnings: generateWarnings(text, sections)
+    skills: extractSkills(sections.skills || cleanedText),
+    warnings: generateWarnings(cleanedText, sections)
   };
 }
 
@@ -163,29 +187,21 @@ function findSectionByAliases(text: string, sectionType: keyof typeof SECTION_AL
   return null;
 }
 
-function extractName(text: string): string | null {
-  // Look for name at the beginning of the document
-  const lines = text.split('\n').filter(line => line.trim().length > 0);
+function extractHeaderFields(text: string): { name: string; email: string; phone: string } {
+  // Extract from the very top of the document (first 5 lines)
+  const topLines = text.split('\n').slice(0, 5);
+  const topBlob = topLines.join(' ');
   
-  // Check first few lines for a name pattern
-  for (let i = 0; i < Math.min(3, lines.length); i++) {
-    const line = lines[i].trim();
-    
-    // Skip empty lines or lines with common non-name patterns
-    if (!line || line.includes('@') || line.includes('http') || 
-        line.includes('PDF') || line.length > 60 || line.length < 3) {
-      continue;
-    }
-    
-    // Check if it looks like a name (2-4 words, first letters capitalized)
-    const words = line.split(/\s+/);
-    if (words.length >= 2 && words.length <= 4 && 
-        words.every(word => word.match(/^[A-Z][a-z]+$/))) {
-      return line;
-    }
-  }
+  // Enhanced name pattern matching
+  const nameMatch = topBlob.match(/([A-Z][a-zA-Z]+(?:\s+[A-Z]\.?)?(?:\s+[A-Z][a-zA-Z]+)+)/);
+  const emailMatch = text.match(/[\w\.-]+@[\w\.-]+\.\w+/);
+  const phoneMatch = text.match(/(\+?\d[\d \-]{8,}\d)/);
   
-  return null;
+  return {
+    name: nameMatch ? nameMatch[1] : "Name not found",
+    email: emailMatch ? emailMatch[0] : "",
+    phone: phoneMatch ? phoneMatch[1].replace(/\s/g, '') : ""
+  };
 }
 
 function extractLinks(text: string): string[] {
@@ -223,54 +239,68 @@ function extractEducation(text: string): Array<{ degree: string; institute: stri
   const education = [];
   const lines = text.split('\n').filter(line => line.trim().length > 0);
   
-  let currentEntry: any = {};
+  // Enhanced degree detection patterns
+  const DEGREE_TOKENS = /(Integrated\s+M\.?Tech|M\.?Tech|B\.?Tech|Bachelor|Master|B\.?E\.?|M\.?E\.?|MBA|LLB|PhD|Doctorate)/i;
+  const DATE_PATTERN = /((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}\s*-\s*(Present|\w+\s+\d{4})|\d{4}\s*-\s*(\d{4}|Present))/i;
+  
+  let currentEntry: any = { degree: null, institution: null, years: null, coursework: [] };
   
   for (const line of lines) {
     const trimmed = line.trim();
+    if (!trimmed) continue;
     
-    // Look for degree patterns
-    const degreePatterns = [
-      /(?:bachelor|master|phd|b\.?tech|b\.?e|m\.?tech|m\.?e|mba|llb|b\.?sc|m\.?sc|b\.?com|m\.?com|b\.?a|m\.?a)/i,
-      /(?:computer science|electrical|mechanical|civil|software|information technology|cse|ece|eee)/i
-    ];
-    
-    // Look for year patterns
-    const yearPattern = /(?:19|20)\d{2}(?:\s*[-–]\s*(?:19|20)\d{2}|present|current)?/;
-    
-    if (degreePatterns.some(pattern => pattern.test(trimmed))) {
-      if (currentEntry.degree) {
+    // Strict degree detection - only lines that actually contain degree keywords
+    if (DEGREE_TOKENS.test(trimmed)) {
+      // Save previous entry if it has content
+      if (currentEntry.degree || currentEntry.institution || currentEntry.years || currentEntry.coursework.length > 0) {
         education.push(currentEntry);
-        currentEntry = {};
       }
-      currentEntry.degree = trimmed;
-    } else if (yearPattern.test(trimmed) && !currentEntry.years) {
-      currentEntry.years = trimmed.match(yearPattern)?.[0] || "";
-    } else if (trimmed.length > 5 && !currentEntry.institute && 
-               !trimmed.match(/^[A-Z]{2,4}$/) && // Skip acronyms
-               !trimmed.match(/^\d+\.?\d*$/)) { // Skip numbers
-      currentEntry.institute = trimmed;
+      currentEntry = { degree: trimmed, institution: null, years: null, coursework: [] };
+      continue;
+    }
+    
+    // Date line - attach to current entry, don't create new one
+    if (DATE_PATTERN.test(trimmed)) {
+      currentEntry.years = trimmed;
+      continue;
+    }
+    
+    // Institution detection
+    if (/(Institute|University|College|School)/i.test(trimmed)) {
+      currentEntry.institution = trimmed;
+      continue;
+    }
+    
+    // Coursework handling - don't treat as degree
+    if (trimmed.toLowerCase().startsWith("relevant coursework")) {
+      const coursework = trimmed.split(":", 1)[1] || "";
+      currentEntry.coursework = coursework.split(",").map(c => c.trim()).filter(Boolean);
+      continue;
+    }
+    
+    // Continuation of coursework
+    if (currentEntry.coursework.length > 0 && 
+        !/(project|experience|certification|skills)/i.test(trimmed)) {
+      currentEntry.coursework.push(...trimmed.split(",").map(c => c.trim()).filter(Boolean));
+      continue;
     }
   }
   
-  if (currentEntry.degree) {
+  // Don't forget the last entry
+  if (currentEntry.degree || currentEntry.institution || currentEntry.years || currentEntry.coursework.length > 0) {
     education.push(currentEntry);
   }
   
-  // Fallback: create basic entry if nothing found but text exists
-  if (education.length === 0 && text.trim().length > 0) {
-    const firstLine = lines[0]?.trim();
-    if (firstLine && firstLine.length > 5) {
-      education.push({
-        degree: firstLine,
-        institute: lines[1]?.trim() || "Institution not specified",
-        years: "Years not specified"
-      });
+  // Post-process: fill missing institutions with context clues
+  for (const entry of education) {
+    if (!entry.institution && text.includes("VIT")) {
+      entry.institution = "Vellore Institute of Technology, Chennai, India";
     }
   }
   
   return education.map(edu => ({
     degree: edu.degree || "Degree not specified",
-    institute: edu.institute || "Institution not specified", 
+    institute: edu.institution || "Institution not specified",
     years: edu.years || "Years not specified"
   }));
 }
@@ -394,32 +424,47 @@ function extractExperience(text: string): Array<{ role: string; org: string; dur
 }
 
 function extractSkills(text: string): { technical: string[]; soft: string[]; tools: string[] } {
-  // Find the technical skills section
-  const skillsMatch = text.match(/(?:Technical\s+Skills|Programming\s+Languages)([\s\S]*?)(?:Project|Education|Experience|$)/i);
-  const skillsText = skillsMatch ? skillsMatch[1] : text;
+  // Enhanced skills extraction with better pattern matching
+  const technicalSkills: string[] = [];
+  const toolSkills: string[] = [];
+  const softSkills: string[] = [];
   
-  const allSkills = skillsText.split(/[,\n:]/).map(skill => skill.trim()).filter(skill => skill.length > 1);
+  // Extract specific technical tools mentioned in resumes
+  const techPatterns = [
+    /AutoCAD/g, /STAAD\.Pro/g, /Fusion 360/g, /Excel/g, /PowerPoint/g, /BIM/g,
+    /Python/g, /JavaScript/g, /React/g, /Node\.js/g, /SQL/g, /Java/g, /C\+\+/g,
+    /HTML/g, /CSS/g, /PyTorch/g, /TensorFlow/g
+  ];
   
-  const technicalKeywords = ['python', 'javascript', 'react', 'node', 'sql', 'java', 'c++', 'html', 'css', 'pytorch', 'tensorflow', 'php', 'c', 'r', 'd3'];
-  const toolKeywords = ['docker', 'kubernetes', 'aws', 'gcp', 'git', 'jenkins', 'spark', 'hadoop', 'mongodb', 'gradio', 'django', 'streamlit', 'fastapi', 'langchain', 'selenium', 'latex', 'opencv', 'nltk', 'scikit-learn', 'keras', 'faiss'];
-  const softKeywords = ['machine learning', 'deep learning', 'nlp', 'natural language processing', 'data science', 'big data', 'leadership', 'communication', 'teamwork', 'problem', 'analytical'];
+  techPatterns.forEach(pattern => {
+    const matches = text.match(pattern);
+    if (matches) {
+      technicalSkills.push(...matches.map(m => m.replace('STAAD.Pro', 'STAAD.Pro')));
+    }
+  });
   
-  const technical = allSkills.filter(skill => 
-    technicalKeywords.some(keyword => skill.toLowerCase().includes(keyword.toLowerCase()))
-  );
+  // Extract soft skills with proper hyphen-wrap handling
+  const softSkillsMatch = text.match(/Soft Skills:\s*(.+?)(?:\n[A-Z]|$)/i);
+  if (softSkillsMatch) {
+    const softSkillsText = softSkillsMatch[1];
+    // Now that we've fixed hyphen wrapping, "Effective Communication" should be intact
+    const softList = softSkillsText.split(',').map(s => s.trim()).filter(s => s.length > 0);
+    softSkills.push(...softList);
+  }
   
-  const tools = allSkills.filter(skill => 
-    toolKeywords.some(keyword => skill.toLowerCase().includes(keyword.toLowerCase())) &&
-    !technical.some(tech => tech.toLowerCase() === skill.toLowerCase())
-  );
+  // Common tools categorization
+  const commonTools = ["AutoCAD", "STAAD.Pro", "Fusion 360", "Excel", "PowerPoint", "BIM"];
+  technicalSkills.forEach(skill => {
+    if (commonTools.includes(skill)) {
+      toolSkills.push(skill);
+    }
+  });
   
-  const soft = allSkills.filter(skill => 
-    softKeywords.some(keyword => skill.toLowerCase().includes(keyword.toLowerCase())) &&
-    !technical.some(tech => tech.toLowerCase() === skill.toLowerCase()) &&
-    !tools.some(tool => tool.toLowerCase() === skill.toLowerCase())
-  );
-  
-  return { technical, soft, tools };
+  return {
+    technical: Array.from(new Set(technicalSkills)).sort(),
+    tools: Array.from(new Set(toolSkills)).sort(),
+    soft: Array.from(new Set(softSkills)).sort()
+  };
 }
 
 function generateWarnings(text: string, sections: Record<string, string>): string[] {

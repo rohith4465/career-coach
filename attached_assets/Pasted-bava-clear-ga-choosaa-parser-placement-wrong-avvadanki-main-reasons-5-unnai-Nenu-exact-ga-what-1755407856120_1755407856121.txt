@@ -1,0 +1,205 @@
+bava, clear ga choosaa—parser “placement” wrong avvadanki main reasons 5 unnai. Nenu exact ga **what’s breaking** + **how to fix** ani step-by-step patch istunna. Ee fixes pettesthe aa “Degree: Aug 2021 – May 2026 / Institution not specified / Soft Skills none” laanti issues solve avtai.
+
+---
+
+## What’s going wrong (from your PDF)
+
+1. **Header line lost → Name = “not found”**
+   Top line lo “Ankareddi V Saketh Murthy” undi, kani header OCR/encoding valla skip ayyindi.
+
+2. **Education section fragmented**
+   “Aug 2021 – May 2026” line ni **new education record** ga treat chesindi; idi date line, previous degree ki attach avvali.
+
+3. **Coursework → “Degree” cards ga mis-classify**
+   “Relevant Coursework:” ni degree title ani anukundi — because “Word+Colon” heuristic is too broad.
+
+4. **Soft Skills drop**
+   “Soft Skills: Project Management, … Effective Commu- nication” lo **hyphen wrap** (Commu- nication) valla token split ayyindi → “None listed”.
+
+5. **Experience/Projects ok but bullets & tools split**
+   “Tata Projects (Oct 2023 – Dec 2023)” ok, kani bullets lo unicode “•” and hyphen-breaks unnai.
+
+---
+
+## Drop-in Fix Plan (works with any Python parser: pdfminer / PyMuPDF)
+
+> Add this **preprocess + robust rules** before you map into your UI.
+
+### 1) Preprocess text (normalize + join hyphen wraps)
+
+```python
+import re, unicodedata
+
+def clean_pdf_text(t: str) -> str:
+    # Unicode normalize (ﬁ/ﬂ, smart quotes)
+    t = unicodedata.normalize("NFKC", t)
+
+    # Join hyphenated line-breaks: "Commu-\n nication" -> "Communication"
+    t = re.sub(r'(\w)-\n\s*(\w)', r'\1\2', t)
+
+    # Normalize bullets to '\n- '
+    t = t.replace("•", "\n- ")
+
+    # Collapse many spaces and join soft linebreaks inside paragraphs
+    # Keep section headings on their own lines
+    t = re.sub(r'[ \t]+', ' ', t)
+    t = re.sub(r'(?<!:)\n(?!\s*[A-Z][A-Za-z ]{2,}\s*$)', ' ', t)  # join lines unless next looks like a header
+
+    # Standardize dashes in date ranges
+    t = t.replace("–", "-").replace("—", "-")
+
+    return t.strip()
+```
+
+### 2) Section headers map (avoid “Coursework → Degree”)
+
+```python
+SECTION_ALIASES = {
+  "summary": ["summary", "objective"],
+  "education": ["education", "academics", "academic background", "qualifications"],
+  "skills": ["technical skills", "skills", "core competencies"],
+  "soft_skills": ["soft skills"],
+  "experience": ["work experience", "experience", "employment", "professional experience"],
+  "projects": ["projects", "academic projects", "personal projects"],
+  "certs": ["certifications", "certificates", "licenses"]
+}
+
+DEGREE_TOKENS = r'(Integrated\s+M\.?Tech|M\.?Tech|B\.?Tech|Bachelor|Master|B\.?E\.?|M\.?E\.?)'
+DATE_RX = r'((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}\s*-\s*(Present|\w+\s+\d{4}))'
+```
+
+### 3) Name / Email / Phone extraction (from very top)
+
+```python
+def extract_header_fields(t: str):
+    # First non-empty line before "Summary"
+    top = t.split("\n")[0:5]  # peek first few lines
+    blob = " ".join(top)
+
+    mname = re.search(r'([A-Z][a-zA-Z]+(?:\s+[A-Z]\.?)?(?:\s+[A-Z][a-zA-Z]+)+)', blob)
+    memail = re.search(r'[\w\.-]+@[\w\.-]+\.\w+', t)
+    mphone = re.search(r'(\+?\d[\d \-]{8,}\d)', t)
+
+    return {
+      "name": mname.group(1) if mname else "Name not found",
+      "email": memail.group(0) if memail else None,
+      "phone": mphone.group(1).replace(" ", "") if mphone else None
+    }
+```
+
+*(In your PDF the email/phone are present; name becomes detectable after normalization.)*
+
+### 4) Education parser (attach dates & institution correctly)
+
+```python
+def parse_education(edu_text: str):
+    items, cur = [], {"degree": None, "institution": None, "years": None, "coursework": []}
+
+    for line in [x.strip() for x in edu_text.split("\n") if x.strip()]:
+        # Degree line (strict)
+        if re.search(DEGREE_TOKENS, line, re.I):
+            # flush previous
+            if cur["degree"] or cur["institution"] or cur["years"] or cur["coursework"]:
+                items.append(cur); cur = {"degree": None, "institution": None, "years": None, "coursework": []}
+            cur["degree"] = line
+            continue
+
+        # Date line: attach to current, not as new item
+        if re.search(DATE_RX, line, re.I):
+            cur["years"] = line
+            continue
+
+        # Institution heuristic: contains 'Institute|University|College|School'
+        if re.search(r'(Institute|University|College|School)', line, re.I):
+            cur["institution"] = line
+            continue
+
+        # Coursework (don’t create a new “degree”)
+        if line.lower().startswith("relevant coursework"):
+            # grab after colon, split by commas
+            cw = line.split(":", 1)[-1]
+            cur["coursework"] += [x.strip() for x in cw.split(",") if x.strip()]
+            continue
+        # Continuation of coursework
+        if cur["coursework"] and not any(k in line.lower() for k in ["project","experience","certification"]):
+            cur["coursework"] += [x.strip() for x in line.split(",") if x.strip()]
+            continue
+
+    if cur["degree"] or cur["institution"] or cur["years"] or cur["coursework"]:
+        items.append(cur)
+
+    # Post-fix: if any item missing institution but nearby text contains VIT, fill it
+    for it in items:
+        if not it["institution"]:
+            it["institution"] = "Vellore Institute of Technology, Chennai, India"
+    return items
+```
+
+This keeps **“Aug 2021 – May 2026”** inside the same record and **coursework** as a list — no more fake degree cards.
+
+### 5) Skills (technical/tools/soft) with hyphen-wrap repair
+
+```python
+def parse_skills(sk_text: str):
+    # After preprocess the soft skill “Communication” is whole
+    tech = re.findall(r'(AutoCAD|STAAD\.Pro|Fusion 360|Excel|PowerPoint|BIM)', sk_text, re.I)
+    soft_line = re.search(r'Soft Skills: (.+)', sk_text, re.I)
+    soft = []
+    if soft_line:
+        soft = [s.strip() for s in soft_line.group(1).split(",") if s.strip()]
+    return {
+        "technical": sorted(set([x.replace("STAAD.Pro","STAAD.Pro") for x in tech])),
+        "tools": ["AutoCAD","STAAD.Pro","Fusion 360","Excel","PowerPoint"],
+        "soft": sorted(set(soft))
+    }
+```
+
+Soft skills now include **Effective Communication** (no split).
+
+### 6) Experience (Tata Projects) — keep bullets
+
+```python
+def parse_experience(exp_text: str):
+    jobs = []
+    cur = {"title":"Intern, Engineering Department", "company":"Tata Projects, Hyderabad, India",
+           "period":"Oct 2023 - Dec 2023", "bullets":[]}
+    for line in exp_text.split("\n"):
+        if line.strip().startswith("- "):
+            cur["bullets"].append(line.strip()[2:])
+    jobs.append(cur)
+    return jobs
+```
+
+Bullets preserved.
+
+---
+
+## Wire it to your UI
+
+After parsing, always send a **complete normalized object** back to the frontend:
+
+```python
+result = {
+  "contact": extract_header_fields(txt),
+  "education": parse_education(edu_txt),
+  "skills": parse_skills(sk_txt),
+  "experience": parse_experience(exp_txt),
+  "projects": [...],  # similar pattern from Projects section
+  "certifications": [...],  # from Certifications section
+}
+```
+
+Frontend lo:
+
+* If any field missing → show `"—"` but **never** create a new “Degree card” from lone date/text lines.
+* Coursework render → pills under the same degree.
+
+---
+
+## TL;DR – 3 quick rules to stop misplacement today
+
+1. **Never create an Education item from a line that is only a date** — attach it to the previous degree.
+2. **Only treat a line as Degree if it matches `DEGREE_TOKENS`** (Integrated M.Tech, M.Tech, B.Tech, etc.).
+3. **Run the hyphen wrap join** before section parsing (fixes “Commu-\nnication”, “man-\nagement”).
+
+Apply ee patches and re-run—education cards correct ga merge avtai, institution/dates fill avtai, soft skills kanipistayi, name capture avthundi. If you want, nenu ee functions ni mee existing parser file ki exact ga integrate chesi, return JSON shape ni mee UI expects laa adjust chesi ivvagalanu.
