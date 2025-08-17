@@ -10,9 +10,12 @@ The system follows a structured pipeline: upload/parse resume → analyze agains
 
 **Enhanced Parsing System** - Significantly improved AI parsing with better detection of internship experience, technical skills extraction, and accurate experience year calculation. Test results show successful extraction of Tata Projects internship and 24+ skills from actual resume data.
 
+**GitHub Integration Ready** - Project is prepared for seamless integration into existing GitHub repositories with comprehensive documentation, deployment guides, and environment configuration templates.
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+GitHub integration: User wants to integrate the project into their existing GitHub repository for version control and deployment.
 
 ## System Architecture
 
