@@ -1,0 +1,223 @@
+sari bava—**Career Plan** mariyu **Learning Plan** tabs lo exactly emi plan cheyalo, ready-to-ship blueprint istunna. Idi generic ga any role ki work avutundi; kinda two sample roles (Backend SWE, Data Analyst) tho fully filled examples kuda pettanu.
+
+---
+
+# Career Plan (90-Day Roadmap)
+
+**Goal:** 3 months lo “hire-ready” → measurable milestones + portfolio artifacts.
+
+### Fixed Structure (always same layout)
+
+1. **Outcome & Target Role**
+
+   * One line: “Goal: Entry-level Backend SWE in 90 days (Bengaluru)”
+2. **Milestones by Month (gates)**
+
+* **Month 1 — Foundations**
+
+  * 3–4 fundamentals (skills/keywords) with **acceptance criteria**
+* **Month 2 — Projects**
+
+  * 1 mini + 1 capstone, each **artifact** clear (repo/demo/pdf)
+* **Month 3 — Interviews & Portfolio**
+
+  * 3 mock interviews + resume/LinkedIn polish + system/HR prep
+
+3. **Resources (Free-first)**
+
+   * 2–3 YouTube + 1 Coursera (audit) per milestone
+4. **Portfolio Checklist**
+
+   * “Updated ATS PDF, GitHub README, 2 screenshots, 1 demo video”
+5. **Progress & Gates**
+
+   * Gate-1 (Day 30): Foundations ≥80% complete
+   * Gate-2 (Day 60): Capstone live link + README
+   * Gate-3 (Day 90): Mock interview avg ≥7/10
+
+### Metrics (show on top)
+
+* **Readiness tier** (Not Ready/Getting Ready/Job-Ready/Strong)
+* **Core coverage %**, **Tools coverage %**, **Numbers usage %**
+* **Artifacts shipped**: 0/3
+
+---
+
+# Learning Plan (Adaptive Modules)
+
+**Goal:** Week-to-week tasks → lessons + hands-on + quiz → progress bar.
+
+### Fixed Structure (per module)
+
+* **Title + Duration (hrs)** + **Difficulty**
+* **Lessons**: up to 3 YouTube + 1 Coursera link
+* **Outcomes**: 2–3 concrete outcomes (e.g., “REST endpoints”, “JOIN/GROUP BY”)
+* **Checklist (measurable)**: 2+ tasks with criteria & evidence
+* **Quiz**: 5–8 Q, pass ≥70%
+* **Links**: docs/sandboxes
+* **isCompleted**: auto-true if resume evidence already shows outcome (user confirm)
+* **Resume Sync**: “Add ‘JOIN/GROUP BY’ under Skills” style hints
+
+### Weekly Planner
+
+* Suggested **X hrs/week** (default 6) × **Y weeks** (default 4)
+* Drag modules to calendar, reminders on
+
+---
+
+## Ready Examples (fill & ship)
+
+### A) Backend SWE (0–2 yrs)
+
+**Career Plan (90 days)**
+**Month 1 — Foundations**
+
+* **Python/JS Basics refreshed** — *criteria*: 30-Q quiz ≥80%
+* **HTTP & REST** — *criteria*: request/response diagram + 5 API calls demo (Postman)
+* **SQL Joins & Indexes** — *criteria*: 20 problems; ≥16 correct
+* **Git & Branching** — *criteria*: PR → review → merge once
+
+**Month 2 — Projects**
+
+* **Mini**: CRUD API (users/todos)
+  *criteria*: 3 endpoints + validation + tests (5 passing); **evidence**: repo + Postman collection
+* **Capstone**: “Notes Service” (Auth + Pagination + Rate-limit)
+  *criteria*: Deployed on Render/Railway; README with setup; **evidence**: live URL + video (2 min)
+
+**Month 3 — Interviews & Portfolio**
+
+* **System design basics** (caching, queues, DB choice)
+  *criteria*: 2 design one-pagers (diagram + trade-offs)
+* **Mock interviews ×3**
+  *criteria*: avg score ≥7/10
+* **Resume & LinkedIn polish**
+  *criteria*: 5 quantified bullets; action verbs ≥70%; ATS pass check
+
+**Resources (sample)**
+
+* YT: *System Design Primer Quickstart* (Gaurav Sen)
+* YT: *SQL Full Course (freeCodeCamp)*
+* Coursera audit: *Web APIs/Backend Specialization* (or equivalent)
+
+**Portfolio Checklist**
+
+* Repo (capstone) + README
+* 2 screenshots + 1 demo video
+* Deployed URL
+* ATS-ready PDF
+
+**Learning Plan – Modules (4)**
+
+1. **Backend APIs & Auth (6–8 hrs)**
+
+   * Lessons: System Design quickstart, Express/FastAPI basics
+   * Outcomes: REST endpoints, JWT auth
+   * Checklist:
+
+     * “Build 3 endpoints” — *criteria*: CRUD works; returns JSON; 5 tests pass
+     * “Add JWT + validation” — *criteria*: protected route works
+   * Quiz: 6 Q, pass ≥70%
+2. **SQL & Data Layer (6 hrs)**
+
+   * Lessons: freeCodeCamp SQL, SQLZoo practice
+   * Outcomes: SELECT/JOIN/GROUP BY, indexes basic
+   * Checklist: 20 SQL Q (≥16 correct), index vs scan note (300 words)
+   * Quiz: 6 Q
+3. **Testing & CI (4–6 hrs)**
+
+   * Lessons: Jest/Pytest intro, GitHub Actions
+   * Outcomes: unit tests, CI pipeline
+   * Checklist: add 5 tests; CI green on PR
+4. **System Design Basics (4–6 hrs)**
+
+   * Lessons: Caching, queues, rate limiting
+   * Outcomes: design doc + diagram
+   * Checklist: 2 one-pagers (CDN, queue) with trade-offs
+
+---
+
+### B) Data Analyst (0–2 yrs)
+
+**Career Plan (90 days)**
+**Month 1 — Foundations**
+
+* **SQL & Joins** — *criteria*: 25 problems; ≥20 correct
+* **Spreadsheets & Pivot/Lookup** — *criteria*: pivot dashboard with 3 KPIs
+* **Data Cleaning (Pandas)** — *criteria*: Jupyter notebook with 3 transforms + summary
+
+**Month 2 — Projects**
+
+* **Mini**: Sales Analysis notebook
+  *criteria*: 8 charts + insights; **evidence**: notebook + PNGs
+* **Capstone**: BI Dashboard (Tableau/PowerBI)
+  *criteria*: 2 pages, 6 visuals, filters; **evidence**: share link + readme
+
+**Month 3 — Interviews & Portfolio**
+
+* **Case studies (A/B, funnels)** — *criteria*: 2 written case answers (≥600 words each)
+* **Mock interviews ×3** — *criteria*: avg ≥7/10
+* **Resume polish** — *criteria*: 5 quantified bullets (revenue/time/volume)
+
+**Resources (sample)**
+
+* YT: *SQL Course — freeCodeCamp*
+* YT: *Data Cleaning with Pandas*
+* Coursera audit: *Google Data Analytics*
+
+**Learning Plan – Modules (4)**
+
+1. **SQL Basics & Analytics**
+
+   * Outcomes: SELECT/JOIN/GROUP BY
+   * Checklist: 25 Q ≥ 20 correct; 400-word insight note
+2. **Pandas & Cleaning**
+
+   * Outcomes: missing values, outliers, joins
+   * Checklist: clean dataset; save before/after CSV + report
+3. **Visualization & BI**
+
+   * Outcomes: dashboards, filters, drill downs
+   * Checklist: publish Tableau/PowerBI link; screenshot pack
+4. **Case Study & Communication**
+
+   * Outcomes: problem framing, metrics, insights
+   * Checklist: 2 write-ups (≥600 words); slide deck (5 slides)
+
+---
+
+## Display Logic (UI hooks)
+
+* **Career Plan tab**
+
+  * On top: Readiness tier + gates timeline
+  * 3 columns (M1/M2/M3) with items; each item shows **criteria** and **Mark Done**
+  * Right rail: **Portfolio Checklist** (with ticks); **Export Calendar** button
+
+* **Learning Plan tab**
+
+  * Module cards with progress ring
+  * “Lessons | Checklist | Quiz” subtabs
+  * **Resume Sync** CTA after a module completes
+  * **Swap Resource** button (pick next ranked)
+
+---
+
+## Edge Cases & Defaults
+
+* **JD lekapothe** → infer role (SWE/DA/PM) → show chips → highest confidence default
+* **Thin resume** → start with “Interview Prep & Resume Metrics” module
+* **Already done outcomes** (from resume) → mark module `isCompleted=true` (ask confirm)
+* **Hours/Week** not given → default 6; **Weeks** 4 (planner)
+
+---
+
+## What to ship today (quick wins)
+
+1. **Career Plan**: render 3 month buckets with criteria + gates + checklist
+2. **Learning Plan**: 4 modules (role-based) with lessons + checklist + quiz meta
+3. **Readiness meter** on Career Plan header
+4. **Mark Done + Resume Sync** physics
+
+---
+
+Nuvvu role cheppina ventane, nenu ade structure lo **complete filled plan** generate chesi istanu. Ippudu first role enti? (SWE/DA/PM or any specific JD unte adi)

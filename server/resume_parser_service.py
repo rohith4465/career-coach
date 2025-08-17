@@ -15,7 +15,6 @@ import traceback
 try:
     import docx2txt
     import pdfplumber
-    import pandas as pd
     import nltk
     from pathlib import Path
     
