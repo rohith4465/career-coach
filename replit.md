@@ -1,4 +1,4 @@
-# Resume Analyzer + Career Coach
+# Mithra Resumes - AI-Powered Career Platform
 
 ## Overview
 
@@ -6,7 +6,9 @@ This is a full-stack Resume Analyzer and Career Coach web application built with
 
 The system follows a structured pipeline: upload/parse resume → analyze against job requirements → provide AI coaching → generate career roadmap → create personalized learning plan → export comprehensive reports.
 
-**NEW: Personalized Learning Plans** - The app now generates AI-powered learning plans inspired by Coursefy.ai methodology, providing custom curriculum with course recommendations, skill gap analysis, and progress tracking. Successfully tested end-to-end with real resume data, generating comprehensive career development plans with curated resources and interactive progress tracking.
+**NEW: Job Search & Application Tracking** - The app now features a comprehensive job search and application tracking system with AI-powered job matching, real-time application status management, and integrated job discovery. Successfully replaced the Learning Plan tab with a unified Job Search & Tracking experience.
+
+**Enhanced Parsing System** - Significantly improved AI parsing with better detection of internship experience, technical skills extraction, and accurate experience year calculation. Test results show successful extraction of Tata Projects internship and 24+ skills from actual resume data.
 
 ## User Preferences
 

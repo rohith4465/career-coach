@@ -4,7 +4,7 @@ import SnapshotTab from "./tabs/SnapshotTab";
 import AnalysisTab from "./tabs/AnalysisTab";
 import AICoachTab from "./tabs/AICoachTab";
 import CareerPlanTab from "./tabs/CareerPlanTab";
-import { JobTrackingTab } from "./tabs/JobTrackingTab";
+import JobSearchTab from "./tabs/JobSearchTab";
 import type { UseResumeAnalyzerReturn } from "@/hooks/use-resume-analyzer";
 
 interface ResumeTabsProps {
@@ -13,7 +13,7 @@ interface ResumeTabsProps {
   setActiveTab: (tab: string) => void;
 }
 
-type TabType = "snapshot" | "analysis" | "coaching" | "career-plan" | "job-tracking";
+type TabType = "snapshot" | "analysis" | "coaching" | "career-plan" | "job-search";
 
 export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: ResumeTabsProps) {
 
@@ -22,7 +22,7 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
     { id: "analysis", label: "Analysis", icon: "fas fa-chart-line" },
     { id: "coaching", label: "AI Coach", icon: "fas fa-user-tie" },
     { id: "career-plan", label: "Career Plan", icon: "fas fa-map" },
-    { id: "job-tracking", label: "Job Tracking", icon: "fas fa-briefcase" },
+    { id: "job-search", label: "Job Search & Tracking", icon: "fas fa-search" },
   ] as const;
 
   return (
@@ -89,14 +89,8 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
             </div>
           )
         )}
-        {activeTab === "job-tracking" && (
-          analyzer.resumeId ? (
-            <JobTrackingTab resumeId={analyzer.resumeId} />
-          ) : (
-            <div className="text-center py-12 text-gray-500">
-              Upload a resume first to start tracking job applications
-            </div>
-          )
+        {activeTab === "job-search" && (
+          <JobSearchTab analyzer={analyzer} />
         )}
       </div>
     </div>

@@ -86,11 +86,16 @@ export default function CareerPlanTab({ resumeId, targetRole }: CareerPlanTabPro
       <div className="text-center py-12" data-testid="career-plan-empty">
         <Target className="w-16 h-16 mx-auto text-gray-400 mb-4" />
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-          No Career Plan Available
+          Career Plan: Ready to Generate
         </h3>
-        <p className="text-gray-600 dark:text-gray-400">
-          Complete your resume analysis first to generate a personalized career plan.
+        <p className="text-gray-600 dark:text-gray-400 mb-6">
+          Your personalized 90-day roadmap with structured learning timelines
         </p>
+        <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg max-w-md mx-auto">
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Complete analysis and coaching steps to unlock your full career development plan.
+          </p>
+        </div>
       </div>
     );
   }
