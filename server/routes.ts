@@ -297,8 +297,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         withTimeout(
           generateCareerPlan(
             resume.snapshot!, 
-            resume.analysis!, 
-            resume.coaching || undefined, // Make coaching optional
+            resume.analysis!,
+            resume.coaching,
             selectedRole
           ),
           90000 // 90s timeout - increased for complex AI analysis
