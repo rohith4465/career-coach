@@ -10,55 +10,73 @@ export async function generatePersonalizedCoaching(
   selectedRole?: string
 ): Promise<CoachingSuggestions> {
   
+  // Enhanced prompt with deeper personalization
+  const currentExperience = snapshot.experience?.[0];
+  const educationBackground = snapshot.education?.[0];
+  const allSkills = [...(snapshot.skills?.technical || []), ...(snapshot.skills?.soft || []), ...(snapshot.skills?.tools || [])];
+  
   const prompt = `
 You are CareerCoach OS, an AI for resume analysis, ATS simulation, role-fit evaluation, coaching, roadmapping, and career strategy.
 
-ANALYZE THIS SPECIFIC RESUME:
+ANALYZE THIS SPECIFIC RESUME FOR TRULY PERSONALIZED COACHING:
+
+PERSONAL PROFILE:
 Name: ${snapshot.name}
-Email: ${snapshot.email || 'Not provided'}
-Phone: ${snapshot.phone || 'Not provided'}
+Contact: ${snapshot.email || 'Not provided'} | ${snapshot.phone || 'Not provided'}
+${snapshot.links?.length ? `Links: ${snapshot.links.join(', ')}` : 'No professional links provided'}
 
-EDUCATION:
-${snapshot.education?.map(edu => `- ${edu.degree} at ${edu.institute} (${edu.years || 'Duration not specified'})`).join('\n') || 'No education data'}
+CURRENT EDUCATION STATUS:
+${educationBackground ? 
+  `Currently pursuing: ${educationBackground.degree} at ${educationBackground.institute}
+   Duration: ${educationBackground.years || 'Ongoing'}` : 
+  'No formal education listed'}
 
-EXPERIENCE:
-${snapshot.experience?.map(exp => `
-Company: ${exp.org}
-Role: ${exp.role}
-Duration: ${exp.duration || 'Not specified'}
-Responsibilities: ${exp.bullets?.join('; ') || 'Not specified'}
-`).join('\n') || 'No work experience yet'}
+CURRENT PROFESSIONAL STANDING:
+${currentExperience ? 
+  `Most Recent Role: ${currentExperience.role} at ${currentExperience.org}
+   Duration: ${currentExperience.duration || 'Duration not specified'}
+   Key Responsibilities: ${currentExperience.bullets?.join('; ') || 'Not detailed'}` :
+  'No professional experience yet - appears to be entry-level or student'}
 
-TECHNICAL SKILLS: ${snapshot.skills?.technical?.join(', ') || 'Not specified'}
-SOFT SKILLS: ${snapshot.skills?.soft?.join(', ') || 'Not specified'}
-TOOLS: ${snapshot.skills?.tools?.join(', ') || 'Not specified'}
+COMPLETE SKILL INVENTORY:
+Technical Skills: ${snapshot.skills?.technical?.join(', ') || 'None listed'}
+Professional Tools: ${snapshot.skills?.tools?.join(', ') || 'None listed'}  
+Soft Skills: ${snapshot.skills?.soft?.join(', ') || 'None listed'}
 
-TARGET ROLE: ${selectedRole ? selectedRole.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'Career development guidance'}
+CAREER TRANSITION TARGET:
+${selectedRole ? `Targeting: ${selectedRole.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())} role` : 'General career development'}
 
-ANALYSIS RESULTS:
-- ATS Score: ${analysis.ats_score || analysis.quality_score || 'Not scored'}
-- Key Strengths: ${analysis.strengths?.join(', ') || 'To be determined'}
-- Areas for Improvement: ${analysis.red_flags?.join(', ') || 'To be determined'}
-- Missing Keywords: ${analysis.missing_keywords?.join(', ') || 'None identified'}
+PERFORMANCE METRICS FROM ANALYSIS:
+- Resume Quality Score: ${analysis.ats_score || analysis.quality_score || 'Not evaluated'}/100
+- Identified Strengths: ${analysis.strengths?.join(', ') || 'Analysis pending'}
+- Improvement Areas: ${analysis.red_flags?.join(', ') || 'Analysis pending'}
+- Missing Industry Keywords: ${analysis.missing_keywords?.join(', ') || 'None identified'}
 
-PROVIDE PERSONALIZED COACHING IN THIS EXACT FORMAT:
+PROVIDE HIGHLY PERSONALIZED COACHING:
 
-## Current Career Standing
-Based on the actual resume data, analyze exactly where this person stands right now in their career journey. Be specific about their education level, experience, and current capabilities.
+## Career Standing Reality Check
+Analyze WHERE THIS SPECIFIC PERSON stands right now. Reference their actual education (${educationBackground?.degree || 'level'}), their specific experience at ${currentExperience?.org || 'their workplace'}, and their exact skill set. Be brutally honest about their readiness level.
 
-## What You Should Do (Top 5 Priority Actions)
-Provide 5 specific, actionable recommendations based on their actual background and target role. Reference specific elements from their resume.
+## Strategic Action Plan (Top 5 Priorities)
+Give 5 specific actions based on THEIR ACTUAL SITUATION:
+- Reference their ${currentExperience?.role || 'current role'} experience
+- Build on their ${educationBackground?.degree || 'educational background'}  
+- Leverage their specific skills: ${allSkills.slice(0, 3).join(', ')}
+- Address their transition to ${selectedRole || 'target role'}
 
-## What You Should Avoid (Top 3 Critical Mistakes)
-Identify 3 specific things they should avoid based on their current profile and target career path.
+## Critical Pitfalls to Avoid (Top 3)
+Based on their specific profile, what should ${snapshot.name} absolutely NOT do during this career transition?
 
-## Evidence-Based Bullet Point Improvements
-Take their actual experience bullets and rewrite 2-3 of them with specific improvements, numbers, and impact metrics.
+## Resume Enhancement Surgery
+Take THEIR ACTUAL BULLETS and improve them:
+${currentExperience?.bullets?.slice(0, 2).map((bullet, i) => `Original Bullet ${i+1}: "${bullet}"`).join('\n') || 'No specific bullets to improve'}
 
-## Skill Gap Analysis
-Based on their current skills vs target role requirements, identify exactly what they need to learn or improve.
+Rewrite these with metrics, impact, and stronger action verbs.
 
-Be extremely specific and reference actual data from their resume. NO GENERIC ADVICE.`;
+## Personalized Skill Development Roadmap
+Gap analysis between their current skillset (${allSkills.join(', ')}) and ${selectedRole || 'target role'} requirements. What exactly should they learn next?
+
+BE EXTREMELY SPECIFIC. Reference actual companies, roles, skills, and education from their resume. NO GENERIC TEMPLATES.`;
 
   console.log('🎯 Generating truly personalized coaching for:', snapshot.name, 'targeting:', selectedRole);
   
@@ -97,23 +115,26 @@ Be extremely specific and reference actual data from their resume. NO GENERIC AD
     const actionItems = whatToDo.split(/\d+\./).filter(item => item.trim()).slice(0, 5);
     const avoidItems = whatToAvoid.split(/\d+\./).filter(item => item.trim()).slice(0, 3);
     
-    // Generate personalized summary
-    const personalizedSummary = `**Personalized Career Analysis for ${snapshot.name}**
+    // Generate personalized summary with enhanced formatting
+    const personalizedSummary = `**🎯 Personalized Career Analysis for ${snapshot.name}**
 
-**Where You Stand Right Now:**
+**📊 Current Standing Assessment:**
 ${currentStanding}
 
-**Immediate Action Plan:**
+**⚡ Priority Action Plan:**
 ${actionItems.map((item, index) => `${index + 1}. ${item.trim()}`).join('\n')}
 
-**Critical Things to Avoid:**
+**❌ Critical Mistakes to Avoid:**
 ${avoidItems.map((item, index) => `• ${item.trim()}`).join('\n')}
 
-**Skill Development Priorities:**
+**🎓 Skill Development Roadmap:**
 ${skillGaps}
 
-**Resume Enhancement Suggestions:**
-${bulletImprovements}`;
+**✍️ Resume Enhancement Plan:**
+${bulletImprovements}
+
+**💡 Next Steps:** 
+Based on your ${currentExperience?.role || 'current position'} at ${currentExperience?.org || 'your organization'} and your ${educationBackground?.degree || 'educational background'}, focus on the action items above to accelerate your transition to ${selectedRole ? selectedRole.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'your target role'}.`;
 
     // Create evidence-based coaching tips using actual resume data
     const evidenceBasedTips = [];

@@ -169,7 +169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         analysis = await withRetry(() => 
           withTimeout(
             analyzeResumeWithJD(resume.snapshot!, jobDescription),
-            15000 // 15s timeout
+            45000 // 45s timeout - increased for AI analysis
           )
         );
       } else if (role && getRoleTemplate(role)) {
@@ -179,7 +179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         analysis = await withRetry(() => 
           withTimeout(
             analyzeResumeWithJD(resume.snapshot!, template),
-            15000
+            45000 // 45s timeout - increased for AI analysis
           )
         );
       } else {
@@ -187,7 +187,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         analysis = await withRetry(() => 
           withTimeout(
             analyzeResumeQuality(resume.snapshot!),
-            15000
+            45000 // 45s timeout - increased for AI analysis
           )
         );
       }
