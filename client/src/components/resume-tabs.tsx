@@ -79,15 +79,11 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
           )
         )}
         {activeTab === "career-plan" && (
-          analyzer.careerPlan ? (
-            <CareerPlanTab data={{
-              short_term: analyzer.careerPlan.timeline?.days_0_30 || [],
-              medium_term: analyzer.careerPlan.timeline?.days_31_60 || [],
-              long_term: analyzer.careerPlan.timeline?.days_61_90 || []
-            }} />
+          analyzer.resumeId ? (
+            <CareerPlanTab resumeId={analyzer.resumeId} />
           ) : (
             <div className="text-center py-12 text-gray-500">
-              Get coaching first to unlock your personalized career roadmap
+              Upload a resume first to access career planning features
             </div>
           )
         )}

@@ -55,7 +55,7 @@ export function LearningPlanTab({ resumeId }: LearningPlanTabProps) {
       });
       return response;
     },
-    onSuccess: (response) => {
+    onSuccess: (response: any) => {
       queryClient.setQueryData(['/api/learning-plan', resumeId], response.learningPlan);
       setShowPlanGenerator(false);
       toast({
