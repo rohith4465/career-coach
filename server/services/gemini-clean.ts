@@ -12,10 +12,10 @@ export async function analyzeResumeWithJD(snapshot: ResumeSnapshot, jobDescripti
   const prompt = `You are an ATS expert. Analyze how well this SPECIFIC resume matches the job requirements.
 
 CANDIDATE PROFILE:
-Name: ${snapshot.basic_info?.name}
-Current Role: ${snapshot.experience?.[0]?.title || 'Entry Level'}
-Company: ${snapshot.experience?.[0]?.company || 'No experience'}
-Education: ${snapshot.education?.[0]?.degree} from ${snapshot.education?.[0]?.institution}
+Name: ${snapshot.name || snapshot.basic_info?.name || 'Candidate'}
+Current Role: ${snapshot.experience?.[0]?.title || snapshot.experience?.[0]?.role || 'Entry Level'}
+Company: ${snapshot.experience?.[0]?.company || snapshot.experience?.[0]?.org || 'No experience'}
+Education: ${snapshot.education?.[0]?.degree} from ${snapshot.education?.[0]?.institution || snapshot.education?.[0]?.institute}
 
 CANDIDATE'S ACTUAL SKILLS:
 ${snapshot.skills?.technical?.join(', ') || 'No technical skills listed'}
@@ -28,7 +28,7 @@ ${snapshot.experience?.map(exp =>
 JOB REQUIREMENTS:
 ${jobDescription}
 
-Provide JSON analysis of how ${snapshot.basic_info?.name}'s specific background matches this job:
+Provide JSON analysis of how ${snapshot.name || snapshot.basic_info?.name || 'the candidate'}'s specific background matches this job:
 {
   "ats_score": [0-100 match score],
   "match_percentage": [percentage of job requirements they meet],
@@ -91,10 +91,10 @@ export async function analyzeResumeQuality(snapshot: ResumeSnapshot): Promise<An
   const prompt = `You are an expert resume analyst. Analyze this SPECIFIC resume for quality and provide actionable insights.
 
 RESUME DATA:
-Name: ${snapshot.basic_info?.name || 'Not provided'}
-Email: ${snapshot.basic_info?.email || 'Not provided'}
-Phone: ${snapshot.basic_info?.phone || 'Not provided'}
-Location: ${snapshot.basic_info?.location || 'Not provided'}
+Name: ${snapshot.name || snapshot.basic_info?.name || 'Not provided'}
+Email: ${snapshot.email || snapshot.basic_info?.email || 'Not provided'}
+Phone: ${snapshot.phone || snapshot.basic_info?.phone || 'Not provided'}
+Location: ${snapshot.location || snapshot.basic_info?.location || 'Not provided'}
 
 EXPERIENCE:
 ${snapshot.experience?.map(exp => 
@@ -166,7 +166,7 @@ Be specific to their actual background - reference their degree (${snapshot.educ
     });
     
     const result = JSON.parse(response.text || '{}');
-    console.log('✅ Dynamic analysis generated for:', snapshot.basic_info?.name);
+    console.log('✅ Dynamic analysis generated for:', snapshot.name || snapshot.basic_info?.name || 'candidate');
     return result;
   } catch (error) {
     console.error('Quality analysis error:', error);

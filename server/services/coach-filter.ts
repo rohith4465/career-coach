@@ -22,6 +22,10 @@ export function hasEvidence(
   missingKeywords: string[], 
   resume: ResumeSnapshot
 ): boolean {
+  // Ensure text is a string and handle undefined/null cases
+  if (!text || typeof text !== 'string') {
+    return false;
+  }
   const textLower = text.toLowerCase();
   const tokens = textLower.match(/[a-zA-Z][a-zA-Z\-]{2,}/g) || [];
   

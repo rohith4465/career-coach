@@ -14,15 +14,15 @@ export async function generatePersonalizedCoaching(
   const currentExperience = snapshot.experience?.[0];
   const educationBackground = snapshot.education?.[0];
   const allSkills = [...(snapshot.skills?.technical || []), ...(snapshot.skills?.soft || [])];
-  const candidateName = snapshot.basic_info?.name || 'Candidate';
+  const candidateName = snapshot.name || snapshot.basic_info?.name || 'Candidate';
   
   const prompt = `You are an expert career coach. Provide truly personalized coaching for this SPECIFIC person.
 
 CANDIDATE PROFILE:
 Name: ${candidateName}
-Email: ${snapshot.basic_info?.email || 'Not provided'}
-Phone: ${snapshot.basic_info?.phone || 'Not provided'}
-Location: ${snapshot.basic_info?.location || 'Not provided'}
+Email: ${snapshot.email || snapshot.basic_info?.email || 'Not provided'}
+Phone: ${snapshot.phone || snapshot.basic_info?.phone || 'Not provided'}
+Location: ${snapshot.location || snapshot.basic_info?.location || 'Not provided'}
 
 EDUCATION:
 ${snapshot.education?.map(edu => 
