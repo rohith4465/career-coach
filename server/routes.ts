@@ -4,7 +4,8 @@ import multer from "multer";
 import { randomUUID } from "crypto";
 import { storage } from "./storage";
 import { parseResumeFile } from "./services/resume-parser";
-import { analyzeResumeWithJD, analyzeResumeQuality, generateCoachingSuggestions, generateCareerPlan, getRoleTemplate } from "./services/gemini";
+import { analyzeResumeWithJD, analyzeResumeQuality, generateCareerPlan, getRoleTemplate } from "./services/gemini-clean";
+import { generatePersonalizedCoaching } from "./services/ai-coach-new";
 import { sanitizeCoaching } from "./services/coach-filter";
 import { generateReportPDF } from "./services/pdf-generator";
 import { 
@@ -241,7 +242,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const rawCoaching = await withRetry(() => 
         withTimeout(
-          generateCoachingSuggestions(
+          generatePersonalizedCoaching(
             resume.snapshot!, 
             resume.analysis!, 
             resume.jobDescription || undefined,
