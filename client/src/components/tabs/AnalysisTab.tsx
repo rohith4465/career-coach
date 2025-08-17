@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 type AnalysisData = {
+  ats_score?: number;
+  quality_score?: number;
   strengths: string[];
   gaps: string[];
   missing_keywords: string[];
@@ -55,8 +57,67 @@ export default function AnalysisTab({ data }: { data: AnalysisData }) {
     );
   };
 
+  const getScoreColor = (score?: number) => {
+    if (!score) return "text-gray-500";
+    if (score >= 80) return "text-green-600";
+    if (score >= 60) return "text-yellow-600";
+    return "text-red-600";
+  };
+
+  const getScoreLabel = (score?: number) => {
+    if (!score) return "No Score";
+    if (score >= 80) return "Excellent";
+    if (score >= 60) return "Good";
+    if (score >= 40) return "Needs Work";
+    return "Poor";
+  };
+
   return (
     <div className="space-y-4" data-testid="analysis-tab">
+      {/* ATS Score Display */}
+      {(data.ats_score || data.quality_score) && (
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950 dark:to-indigo-950 p-6 rounded-lg border">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                Resume Score Analysis
+              </h3>
+              <div className="flex items-center gap-6">
+                {data.ats_score && (
+                  <div className="text-center">
+                    <div className={`text-3xl font-bold ${getScoreColor(data.ats_score)}`} data-testid="ats-score">
+                      {data.ats_score}%
+                    </div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">ATS Score</div>
+                    <div className={`text-xs font-medium ${getScoreColor(data.ats_score)}`}>
+                      {getScoreLabel(data.ats_score)}
+                    </div>
+                  </div>
+                )}
+                {data.quality_score && (
+                  <div className="text-center">
+                    <div className={`text-3xl font-bold ${getScoreColor(data.quality_score)}`} data-testid="quality-score">
+                      {data.quality_score}%
+                    </div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">Quality Score</div>
+                    <div className={`text-xs font-medium ${getScoreColor(data.quality_score)}`}>
+                      {getScoreLabel(data.quality_score)}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+                {data.ats_score ? "ATS Compatibility" : "Overall Quality"}
+              </div>
+              <div className="text-xs text-gray-500">
+                Based on industry standards
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Toolbar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div className="flex items-center gap-2">

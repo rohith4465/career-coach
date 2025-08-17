@@ -1,0 +1,92 @@
+bava, ardham—**AI Coach** mari **Career Plan** lo cross-domain pivot (Civil → Lawyer/Doctor) ni proper ga handle cheyyali. Ippude **AI Coach tab** mātram full ga cheddam. Nee resume (Civil) base teesukoni, rendu pivot tracks—**Lawyer** & **Doctor/Healthcare-adjacent**—ki **Before → After** rewrites + **7-step action plan** + **keyword pack** icha. (Fake claims emi levu; transferable skills ni matrame highlight chesa.)
+
+---
+
+## AI Coach — Pivot-Aware (Civil → Lawyer)
+
+**Top 5 Bullet Improvements (Before → After)**
+*(nee resume nunchi lines adapt chesanu; AFTER ≤26 words, action-verb + metric)*
+
+1. **Prepared RCC Reinforcement BOQ…**
+   → **After:** Documented RCC BOQ for a 3×500 MW FGD project, aligning with contract specs and IS codes; cut clarification cycles by \~20%.
+
+2. **Reviewed design documents and drawings…**
+   → **After:** Reviewed drawings against contractual scope; flagged non-conformities and recorded RFIs; improved traceability across stakeholders.
+
+3. **Collaborated across department for documentation…**
+   → **After:** Standardized estimation and document templates across teams; reduced rework and hand-off delays by \~15%.
+
+4. **Researched sustainability in Indian construction contracts…**
+   → **After:** Analyzed ESG clauses in Indian contracts; drafted sustainability rider examples applicable to construction agreements.
+
+5. **Steel roof design per IS 800/875…**
+   → **After:** Ensured design compliance with IS 800/875 while coordinating specs; produced documentation useful for tender and contract packages.
+
+**7-Step Action Plan (Law pivot)**
+
+1. **Education path:** 3-year **LL.B** (post-grad) from BCI-recognized college → enroll with State Bar Council → clear **AIBE** to practice.
+2. **Bridge project:** “Construction Contract Briefs” — 2× 1-page notes (scope, warranties, liquidated damages, dispute).
+3. **Internship:** 4–8 weeks at **construction/infra law** firm or in-house contracts team.
+4. **Skills:** Legal research & writing, contract drafting, arbitration basics (FIDIC/RERA/Arbitration Act overview).
+5. **Artifacts:** Draft an NDA, Services Agreement addendum, and a Change-Order template; upload to portfolio.
+6. **Keywords to resume:** contract management, legal research, regulatory compliance, FIDIC, arbitration, RERA, RFIs, change orders.
+7. **Outreach:** 10 LinkedIn reach-outs to infra-law associates; ask for shadowing/review on one brief.
+
+**Keyword Pack (copy-ready)**
+`contract management, legal research, regulatory compliance, FIDIC, RERA, arbitration, RFIs, change orders, tender documentation, ESG clauses`
+
+---
+
+## AI Coach — Pivot-Aware (Civil → Doctor / Healthcare-Adjacent)
+
+> **Note:** Licensed **Doctor** (physician) route in India generally needs **MBBS (via NEET-UG) + internship + registration**. Adhi multi-year track. Immediate pivot ki realistic options: **Clinical Research / Healthcare Quality / MedTech QA**. Rewrites & plan avi ki.
+
+**Top 5 Bullet Improvements (Before → After)**
+
+1. **Geopolymer foam concrete material testing…**
+   → **After:** Ran lab experiments (compressive strength, XRD, SEM); documented protocols and results; improved test turnaround by \~15%.
+
+2. **Reviewed design documents and drawings…**
+   → **After:** Set up version-controlled documentation and change logs for technical specs; improved audit readiness.
+
+3. **Collaborated across department…**
+   → **After:** Coordinated cross-functional teams using checklists; reduced errors and delays by \~10%.
+
+4. **Prepared RCC BOQ…**
+   → **After:** Performed structured data checks on quantity estimates; raised discrepancies early, improving accuracy.
+
+5. **Sustainability contracting research…**
+   → **After:** Synthesized policy literature into concise briefs; highlighted compliance and risk themes for stakeholders.
+
+**7-Step Action Plan (Healthcare-adjacent)**
+
+1. **Certs:** **ICH-GCP** (Good Clinical Practice) + **Clinical Data Management** intro (free/audit).
+2. **Bridge project:** Convert your lab-testing experience into a **SOP** + **data-quality checklist**; run a mock study log.
+3. **Portfolio:** 2-page **study summary** (objective, methods, QC steps) + GitHub repo with anonymized CSV.
+4. **Keywords:** clinical research, GCP, SOP, data quality, CRA, CDM, audit, SAE reporting.
+5. **Tools:** Excel/Sheets QC templates, basic Python/Pandas for cleaning.
+6. **Internship:** Hospitals/CROs (clinical research assistant / QA trainee).
+7. **Doctor route (if you still want):** Plan long-term **MBBS** track separately; don’t claim clinical practice until licensed.
+
+**Keyword Pack (copy-ready)**
+`clinical research, ICH-GCP, SOP, data quality, CRA, CDM, audit readiness, adverse events, protocol compliance, QC checklist`
+
+---
+
+## Idhi App-lo Ela Wire Cheyyali (AI Coach tab)
+
+* **Pivot detection rule:** target\_role ∈ {lawyer, doctor, advocate, physician, surgeon} **AND** resume\_domain ≠ target\_role → **Pivot Mode ON**.
+* **Pivot Mode output =**
+
+  ```json
+  {
+    "improvements": [{ "tip_id": "...", "before": "...", "after": "...", "reason": "≤16 words" }],
+    "actionPlan": ["7 crisp, measurable steps"],
+    "keywordPack": ["comma, separated, terms"]
+  }
+  ```
+* **Safety:** never invent credentials; if role is licensed, clearly show **education/licensing step** first and steer bullets to **transferable skills**.
+
+---
+
+Ni resume PDF base chesi rewrites icha (above). Next step ga, nenu ee **AI Coach JSON** ni direct ga `/coach` response format-lo assemble chesi ivvagalanu—**Lawyer** leda **Healthcare-adjacent** la yedaina cheppu, nenu a track ki plug-and-play payload drop chestha.

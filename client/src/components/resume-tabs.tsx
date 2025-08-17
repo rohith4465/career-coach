@@ -4,7 +4,7 @@ import SnapshotTab from "./tabs/SnapshotTab";
 import AnalysisTab from "./tabs/AnalysisTab";
 import AICoachTab from "./tabs/AICoachTab";
 import CareerPlanTab from "./tabs/CareerPlanTab";
-import { LearningPlanTab } from "./tabs/LearningPlanTab";
+import { JobTrackingTab } from "./tabs/JobTrackingTab";
 import type { UseResumeAnalyzerReturn } from "@/hooks/use-resume-analyzer";
 
 interface ResumeTabsProps {
@@ -13,7 +13,7 @@ interface ResumeTabsProps {
   setActiveTab: (tab: string) => void;
 }
 
-type TabType = "snapshot" | "analysis" | "coaching" | "career-plan" | "learning-plan";
+type TabType = "snapshot" | "analysis" | "coaching" | "career-plan" | "job-tracking";
 
 export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: ResumeTabsProps) {
 
@@ -22,7 +22,7 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
     { id: "analysis", label: "Analysis", icon: "fas fa-chart-line" },
     { id: "coaching", label: "AI Coach", icon: "fas fa-user-tie" },
     { id: "career-plan", label: "Career Plan", icon: "fas fa-map" },
-    { id: "learning-plan", label: "Learning Plan", icon: "fas fa-graduation-cap" },
+    { id: "job-tracking", label: "Job Tracking", icon: "fas fa-briefcase" },
   ] as const;
 
   return (
@@ -55,6 +55,8 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
         {activeTab === "analysis" && (
           analyzer.analysis ? (
             <AnalysisTab data={{
+              ats_score: analyzer.analysis.ats_score,
+              quality_score: analyzer.analysis.quality_score,
               strengths: analyzer.analysis.strengths || [],
               gaps: analyzer.analysis.red_flags || [], // Map red_flags to gaps
               missing_keywords: analyzer.analysis.missing_keywords || []
@@ -87,12 +89,12 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
             </div>
           )
         )}
-        {activeTab === "learning-plan" && (
+        {activeTab === "job-tracking" && (
           analyzer.resumeId ? (
-            <LearningPlanTab resumeId={analyzer.resumeId} />
+            <JobTrackingTab resumeId={analyzer.resumeId} />
           ) : (
             <div className="text-center py-12 text-gray-500">
-              Upload a resume first to generate your personalized learning plan
+              Upload a resume first to start tracking job applications
             </div>
           )
         )}

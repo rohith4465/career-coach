@@ -256,7 +256,7 @@ export function LearningPlanTab({ resumeId }: LearningPlanTabProps) {
           Learning Modules
         </h3>
         
-        {learningPlan.modules.map((module, index) => (
+        {learningPlan?.modules?.map((module, index) => (
           <ModuleCard 
             key={module.id}
             module={module}

@@ -927,6 +927,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
   });
 
+  // Job applications endpoints
+  app.get("/api/job-applications", async (req, res) => {
+    try {
+      const { resumeId } = req.query;
+      
+      // Return sample job applications for demo
+      const sampleApplications = [
+        {
+          id: '1',
+          jobTitle: 'Civil Engineer',
+          company: 'L&T Construction',
+          location: 'Bangalore',
+          salary: '₹6-8 LPA',
+          status: 'applied',
+          appliedDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+          jobUrl: 'https://careers.larsentoubro.com',
+          source: 'Company Website',
+          notes: 'Good match for construction background'
+        },
+        {
+          id: '2',
+          jobTitle: 'Project Engineer',
+          company: 'Tata Projects',
+          location: 'Mumbai',
+          salary: '₹7-10 LPA',
+          status: 'interview',
+          appliedDate: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
+          jobUrl: 'https://www.tataprojects.com/careers',
+          source: 'LinkedIn',
+          notes: 'Interview scheduled for next week'
+        },
+        {
+          id: '3',
+          jobTitle: 'Construction Manager',
+          company: 'DLF Limited',
+          location: 'Delhi NCR',
+          salary: '₹10-15 LPA',
+          status: 'saved',
+          appliedDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+          jobUrl: 'https://www.dlf.in/careers',
+          source: 'Naukri.com',
+          notes: 'Need 2+ years experience'
+        }
+      ];
+
+      res.json(sampleApplications);
+      
+    } catch (error) {
+      console.error("Get job applications error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to get job applications" 
+      });
+    }
+  });
+
+  app.post("/api/job-applications", async (req, res) => {
+    try {
+      const jobData = req.body;
+      
+      // For demo, return the created job with an ID
+      const newJob = {
+        id: Date.now().toString(),
+        ...jobData,
+        appliedDate: new Date().toISOString()
+      };
+
+      res.json(newJob);
+      
+    } catch (error) {
+      console.error("Create job application error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to create job application" 
+      });
+    }
+  });
+
+  app.patch("/api/job-applications/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      // For demo, return success
+      res.json({ id, ...updates, updatedAt: new Date().toISOString() });
+      
+    } catch (error) {
+      console.error("Update job application error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to update job application" 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
