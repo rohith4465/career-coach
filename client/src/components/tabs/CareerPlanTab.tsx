@@ -9,6 +9,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ExternalLink, Clock, BookOpen, CheckCircle, Calendar, Target } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import ResumeChecklistDownload from "../ResumeChecklistDownload";
+import MotivationalQuotes from "../MotivationalQuotes";
 
 interface CareerPlanTabProps {
   resumeId: string;
@@ -244,6 +246,18 @@ export default function CareerPlanTab({ resumeId, targetRole }: CareerPlanTabPro
 
         {/* Progress Tracking Tab */}
         <TabsContent value="progress" className="space-y-6">
+          {/* Resume Checklist Download Component */}
+          <ResumeChecklistDownload 
+            courseId="career-planning"
+            courseName="Career Planning & Development"
+            onComplete={() => {
+              toast({
+                title: "Checklist Downloaded!",
+                description: "Your personalized resume checklist is ready for review.",
+              });
+            }}
+          />
+
           <Card>
             <CardHeader>
               <CardTitle>Skills Assessment</CardTitle>

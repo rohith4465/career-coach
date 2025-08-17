@@ -1,0 +1,33 @@
+<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Logo Background -->
+  <rect width="400" height="200" fill="#F5F5DC"/>
+  
+  <!-- Chart/Growth Icon -->
+  <g transform="translate(50, 80)">
+    <!-- Shield/Chart Background -->
+    <path d="M0 40 Q0 20 20 20 L40 20 Q60 20 60 40 L60 80 Q60 100 40 100 L20 100 Q0 100 0 80 Z" fill="#20B2AA"/>
+    
+    <!-- Person Icon in Chart -->
+    <circle cx="30" cy="35" r="8" fill="white"/>
+    <path d="M15 55 Q15 50 20 50 L40 50 Q45 50 45 55 L45 70 L15 70 Z" fill="white"/>
+    
+    <!-- Rising Chart Bars -->
+    <rect x="10" y="75" width="8" height="15" fill="#FF8C00"/>
+    <rect x="22" y="70" width="8" height="20" fill="#FF8C00"/>
+    <rect x="34" y="65" width="8" height="25" fill="#FF8C00"/>
+    <rect x="46" y="60" width="8" height="30" fill="#FF8C00"/>
+    
+    <!-- Growth Arrow -->
+    <path d="M55 45 L70 30 L65 35 L75 25 L80 30 L70 40 L75 35 L60 50 Z" fill="#FF8C00"/>
+  </g>
+  
+  <!-- Text: Mithra -->
+  <text x="140" y="120" font-family="Arial, sans-serif" font-size="48" font-weight="bold" fill="#2F4F4F">
+    Mithra
+  </text>
+  
+  <!-- Text: CAREER GUIDANCE -->
+  <text x="140" y="145" font-family="Arial, sans-serif" font-size="20" fill="#20B2AA" letter-spacing="2px">
+    CAREER GUIDANCE
+  </text>
+</svg>

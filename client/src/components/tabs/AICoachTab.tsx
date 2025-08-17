@@ -1,16 +1,87 @@
 import { useState } from "react";
-import { ThumbsUp, ThumbsDown, RefreshCw, Copy } from "lucide-react";
+import { ThumbsUp, ThumbsDown, RefreshCw, Copy, Target, CheckCircle, Clock, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import MotivationalQuotes from "../MotivationalQuotes";
+import MarketInsights from "../MarketInsights";
 
 type CoachData = {
   bullet_improvements: string[];
   action_plan: string[];
   keyword_pack: string[];
+  actionSteps?: ActionStep[];
+  targetRole?: string;
+};
+
+type ActionStep = {
+  step: number;
+  title: string;
+  description: string;
+  timeframe: string;
+  priority: 'high' | 'medium' | 'low';
+  completed?: boolean;
 };
 
 export default function AICoachTab({ data }: { data: CoachData }) {
   const [feedback, setFeedback] = useState<{ [k: number]: string }>({});
+  const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
+
+  // Default 7-step action plan if not provided
+  const defaultActionSteps: ActionStep[] = [
+    {
+      step: 1,
+      title: "Optimize Resume Keywords",
+      description: "Integrate missing keywords and industry-specific terms to improve ATS compatibility",
+      timeframe: "1-2 days",
+      priority: "high"
+    },
+    {
+      step: 2,
+      title: "Strengthen Achievement Bullets",
+      description: "Rewrite experience bullets using action verbs and quantifiable metrics",
+      timeframe: "3-5 days",
+      priority: "high"
+    },
+    {
+      step: 3,
+      title: "Enhance Skills Section",
+      description: "Add relevant technical and soft skills that align with target role requirements",
+      timeframe: "1 day",
+      priority: "medium"
+    },
+    {
+      step: 4,
+      title: "Create Portfolio Projects",
+      description: "Build 2-3 projects that demonstrate skills mentioned in your resume",
+      timeframe: "2-4 weeks",
+      priority: "high"
+    },
+    {
+      step: 5,
+      title: "Network & Apply Strategically",
+      description: "Connect with industry professionals and apply to 5-10 targeted positions",
+      timeframe: "Ongoing",
+      priority: "medium"
+    },
+    {
+      step: 6,
+      title: "Prepare Interview Materials",
+      description: "Practice common interview questions and prepare STAR method examples",
+      timeframe: "1 week",
+      priority: "medium"
+    },
+    {
+      step: 7,
+      title: "Monitor & Iterate",
+      description: "Track application responses and continuously refine your approach",
+      timeframe: "Ongoing",
+      priority: "low"
+    }
+  ];
+
+  const actionSteps = data.actionSteps || defaultActionSteps;
 
   const copyKeywords = async () => {
     if (data.keyword_pack?.length > 0) {
@@ -23,8 +94,30 @@ export default function AICoachTab({ data }: { data: CoachData }) {
     console.log("Generate new advice requested");
   };
 
+  const toggleStepCompletion = (stepNumber: number) => {
+    const newCompletedSteps = new Set(completedSteps);
+    if (newCompletedSteps.has(stepNumber)) {
+      newCompletedSteps.delete(stepNumber);
+    } else {
+      newCompletedSteps.add(stepNumber);
+    }
+    setCompletedSteps(newCompletedSteps);
+  };
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'high': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
+      case 'medium': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+      case 'low': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="ai-coach-tab">
+      {/* Motivational Quote */}
+      <MotivationalQuotes category="career" showControls={false} autoRefresh={true} />
+
       <div className="text-center space-y-2">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
           Personalized Career Coaching
@@ -33,6 +126,91 @@ export default function AICoachTab({ data }: { data: CoachData }) {
           Based on your resume and chosen career path, here are tailored suggestions to strengthen your profile.
         </p>
       </div>
+
+      {/* Market Insights */}
+      {data.targetRole && (
+        <MarketInsights targetRole={data.targetRole} showFullAnalysis={false} />
+      )}
+
+      {/* 7-Step Action Plan */}
+      <Card className="border-l-4 border-l-green-500">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Target className="w-5 h-5" />
+            7-Step Action Plan for Career Success
+          </CardTitle>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Follow this comprehensive roadmap to maximize your career prospects
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {actionSteps.map((step) => (
+              <div key={step.step} className={`p-4 border rounded-lg transition-all ${
+                completedSteps.has(step.step) 
+                  ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800' 
+                  : 'bg-white dark:bg-gray-800'
+              }`}>
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    checked={completedSteps.has(step.step)}
+                    onCheckedChange={() => toggleStepCompletion(step.step)}
+                    data-testid={`checkbox-step-${step.step}`}
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full flex items-center justify-center text-sm font-medium">
+                          {step.step}
+                        </span>
+                        <h4 className={`font-semibold ${completedSteps.has(step.step) ? 'line-through text-gray-500' : ''}`}>
+                          {step.title}
+                        </h4>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge className={getPriorityColor(step.priority)}>
+                          {step.priority}
+                        </Badge>
+                        <div className="flex items-center gap-1 text-sm text-gray-500">
+                          <Clock className="w-3 h-3" />
+                          {step.timeframe}
+                        </div>
+                      </div>
+                    </div>
+                    <p className={`text-sm ${completedSteps.has(step.step) ? 'text-gray-500' : 'text-gray-700 dark:text-gray-300'}`}>
+                      {step.description}
+                    </p>
+                    {completedSteps.has(step.step) && (
+                      <div className="flex items-center gap-1 mt-2 text-green-600 dark:text-green-400 text-sm">
+                        <CheckCircle className="w-4 h-4" />
+                        Completed
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="font-semibold text-blue-900 dark:text-blue-100">
+                  Progress: {completedSteps.size}/{actionSteps.length} Steps Complete
+                </h4>
+                <p className="text-sm text-blue-700 dark:text-blue-300">
+                  {completedSteps.size === actionSteps.length 
+                    ? "🎉 Congratulations! You've completed all action steps!"
+                    : `${actionSteps.length - completedSteps.size} steps remaining`}
+                </p>
+              </div>
+              <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                {Math.round((completedSteps.size / actionSteps.length) * 100)}%
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Bullet Improvements Section */}
       <section className="space-y-4">

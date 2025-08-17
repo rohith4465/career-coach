@@ -54,6 +54,56 @@ export const coachingSuggestionsSchema = z.object({
   headline_suggestions: z.array(z.string())
 });
 
+// Login history tracking
+export const loginHistorySchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  timestamp: z.string(),
+  ipAddress: z.string().optional(),
+  userAgent: z.string().optional(),
+  location: z.string().optional(),
+  sessionDuration: z.number().optional()
+});
+
+// Resume checklist for downloads
+export const resumeChecklistSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  courseId: z.string(),
+  courseName: z.string(),
+  checklistItems: z.array(z.object({
+    id: z.string(),
+    title: z.string(),
+    description: z.string(),
+    completed: z.boolean(),
+    priority: z.enum(['high', 'medium', 'low'])
+  })),
+  downloadedAt: z.string().optional(),
+  completedAt: z.string().optional()
+});
+
+// Motivational quotes
+export const motivationalQuoteSchema = z.object({
+  id: z.string(),
+  quote: z.string(),
+  author: z.string(),
+  category: z.enum(['motivation', 'career', 'learning', 'success', 'perseverance']),
+  tags: z.array(z.string())
+});
+
+// Market insights
+export const marketInsightSchema = z.object({
+  id: z.string(),
+  role: z.string(),
+  marketSafety: z.enum(['safe', 'moderate', 'risky']),
+  entryTiming: z.enum(['excellent', 'good', 'fair', 'poor']),
+  insights: z.array(z.string()),
+  demandScore: z.number().min(0).max(100),
+  salaryTrend: z.enum(['rising', 'stable', 'declining']),
+  skillsInDemand: z.array(z.string()),
+  lastUpdated: z.string()
+});
+
 export const careerPlanSchema = z.object({
   target_role: z.string(),
   fit_summary: z.string(),
@@ -73,6 +123,13 @@ export const careerPlanSchema = z.object({
     why: z.string(),
     deliverable: z.string()
   })),
+  actionSteps: z.array(z.object({
+    step: z.number(),
+    title: z.string(),
+    description: z.string(),
+    timeframe: z.string(),
+    priority: z.enum(['high', 'medium', 'low'])
+  })).optional(),
   portfolio: z.array(z.string()),
   networking: z.object({
     targets: z.array(z.string()),

@@ -20,6 +20,7 @@ import {
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { generateEnhancedCareerPlan } from "./services/enhanced-career-plan";
 import { searchCourses } from "./services/course-integration";
+import enhancedFeaturesRouter from "./routes/enhanced-features";
 
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -1018,6 +1019,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+
+  // Enhanced features routes
+  app.use('/', enhancedFeaturesRouter);
 
   const httpServer = createServer(app);
   return httpServer;

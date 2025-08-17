@@ -25,10 +25,15 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <i className="fas fa-file-alt text-white text-sm"></i>
+              <div className="w-10 h-10 bg-gradient-to-r from-teal-500 to-blue-600 rounded-lg flex items-center justify-center">
+                <svg viewBox="0 0 24 24" className="w-6 h-6 text-white">
+                  <path fill="currentColor" d="M12 2L15 8H21L16 12L18 18L12 15L6 18L8 12L3 8H9L12 2Z"/>
+                </svg>
               </div>
-              <h1 className="text-xl font-semibold text-gray-900">Resume Analyzer</h1>
+              <div>
+                <h1 className="text-xl font-semibold text-gray-900">Mithra Resumes</h1>
+                <p className="text-xs text-gray-600">AI-Powered Career Platform</p>
+              </div>
             </div>
             <div className="flex items-center space-x-4">
               <button className="text-gray-500 hover:text-gray-700" data-testid="button-help">
