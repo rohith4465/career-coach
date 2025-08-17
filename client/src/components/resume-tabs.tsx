@@ -4,6 +4,7 @@ import SnapshotTab from "./tabs/SnapshotTab";
 import AnalysisTab from "./tabs/AnalysisTab";
 import AICoachTab from "./tabs/AICoachTab";
 import CareerPlanTab from "./tabs/CareerPlanTab";
+import { LearningPlanTab } from "./tabs/LearningPlanTab";
 import type { UseResumeAnalyzerReturn } from "@/hooks/use-resume-analyzer";
 
 interface ResumeTabsProps {
@@ -12,7 +13,7 @@ interface ResumeTabsProps {
   setActiveTab: (tab: string) => void;
 }
 
-type TabType = "snapshot" | "analysis" | "coaching" | "career-plan";
+type TabType = "snapshot" | "analysis" | "coaching" | "career-plan" | "learning-plan";
 
 export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: ResumeTabsProps) {
 
@@ -21,6 +22,7 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
     { id: "analysis", label: "Analysis", icon: "fas fa-chart-line" },
     { id: "coaching", label: "AI Coach", icon: "fas fa-user-tie" },
     { id: "career-plan", label: "Career Plan", icon: "fas fa-map" },
+    { id: "learning-plan", label: "Learning Plan", icon: "fas fa-graduation-cap" },
   ] as const;
 
   return (
@@ -86,6 +88,15 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
           ) : (
             <div className="text-center py-12 text-gray-500">
               Get coaching first to unlock your personalized career roadmap
+            </div>
+          )
+        )}
+        {activeTab === "learning-plan" && (
+          analyzer.resumeId ? (
+            <LearningPlanTab resumeId={analyzer.resumeId} />
+          ) : (
+            <div className="text-center py-12 text-gray-500">
+              Upload a resume first to generate your personalized learning plan
             </div>
           )
         )}

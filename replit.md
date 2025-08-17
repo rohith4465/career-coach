@@ -2,9 +2,11 @@
 
 ## Overview
 
-This is a full-stack Resume Analyzer and Career Coach web application built with React, Node.js/Express, and TypeScript. The application provides AI-powered resume analysis, coaching suggestions, and career planning features. It supports two analysis modes: ATS matching when a job description is provided, or quality assessment for general resume improvement.
+This is a full-stack Resume Analyzer and Career Coach web application built with React, Node.js/Express, and TypeScript. The application provides AI-powered resume analysis, coaching suggestions, career planning features, and personalized learning plans. It supports two analysis modes: ATS matching when a job description is provided, or quality assessment for general resume improvement.
 
-The system follows a structured pipeline: upload/parse resume → analyze against job requirements → provide AI coaching → generate career roadmap → export comprehensive reports.
+The system follows a structured pipeline: upload/parse resume → analyze against job requirements → provide AI coaching → generate career roadmap → create personalized learning plan → export comprehensive reports.
+
+**NEW: Personalized Learning Plans** - The app now generates AI-powered learning plans inspired by Coursefy.ai methodology, providing custom curriculum with course recommendations, skill gap analysis, and progress tracking.
 
 ## User Preferences
 
@@ -40,9 +42,14 @@ Preferred communication style: Simple, everyday language.
 - **Security**: File upload validation, size limits (10MB), and allowed MIME types
 
 ### External Service Integrations
-- **AI Processing**: OpenAI GPT-4o for resume parsing, analysis, coaching, and career planning
-- **Document Processing**: PDF and DOCX parsing capabilities (with placeholder for production libraries)
+- **AI Processing**: 
+  - OpenAI GPT-4o for resume parsing, analysis, coaching, and career planning
+  - Google Gemini 2.5-Pro for personalized learning plan generation with Coursefy.ai methodology
+- **Document Processing**: 
+  - PDF and DOCX parsing capabilities with PyResParser integration
+  - Enhanced Python-based resume parsing with spaCy and NLTK for improved field extraction
 - **File Storage**: Memory-based file handling with support for PDF and DOCX formats
+- **Learning Resources**: AI-powered course discovery from YouTube, Coursera, and other platforms
 - **Error Recovery**: Retry logic for API failures with exponential backoff
 
 ### Key Design Decisions

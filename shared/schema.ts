@@ -158,6 +158,89 @@ export const insertSessionSchema = createInsertSchema(sessions).omit({
   createdAt: true
 });
 
+// Learning Plan Schema
+export const learningPlans = pgTable("learning_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  resumeId: varchar("resume_id").notNull().references(() => resumes.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  targetRole: text("target_role"),
+  skillLevel: text("skill_level").notNull(), // beginner, intermediate, advanced
+  estimatedDuration: text("estimated_duration"), // e.g., "4 weeks", "3 months"
+  plan: json("plan").notNull(), // Structured learning plan
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const learningProgress = pgTable("learning_progress", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  planId: varchar("plan_id").notNull().references(() => learningPlans.id, { onDelete: "cascade" }),
+  moduleTitle: text("module_title").notNull(),
+  isCompleted: boolean("is_completed").default(false),
+  completedAt: timestamp("completed_at"),
+  notes: text("notes"),
+  rating: integer("rating"), // 1-5 rating
+  timeSpent: integer("time_spent"), // in minutes
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Learning Plan Request Schema
+export const learningPlanRequestSchema = z.object({
+  resumeId: z.string(),
+  targetRole: z.string().optional(),
+  skillLevel: z.enum(['beginner', 'intermediate', 'advanced']).default('intermediate'),
+  learningStyle: z.array(z.string()).optional(),
+  timeCommitment: z.string().optional(), // e.g., "10 hours/week"
+  requestId: z.string()
+});
+
+// Learning Plan Types for Frontend
+export interface LearningResource {
+  type: 'video' | 'article' | 'course' | 'book' | 'practice' | 'project';
+  title: string;
+  url: string;
+  platform: string; // YouTube, Coursera, Udemy, etc.
+  duration?: string;
+  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  isFree: boolean;
+  rating?: number;
+  description?: string;
+}
+
+export interface LearningModule {
+  id: string;
+  title: string;
+  description: string;
+  order: number;
+  estimatedTime: string;
+  skills: string[];
+  resources: LearningResource[];
+  assessments: {
+    type: 'quiz' | 'project' | 'assignment' | 'certification';
+    title: string;
+    description: string;
+    estimatedTime: string;
+    skills: string[];
+  }[];
+  isCompleted: boolean;
+}
+
+export interface PersonalizedLearningPlan {
+  id: string;
+  title: string;
+  description: string;
+  targetRole: string;
+  skillLevel: 'beginner' | 'intermediate' | 'advanced';
+  estimatedDuration: string;
+  modules: LearningModule[];
+  skillGaps: string[];
+  learningStyle: string[];
+  prerequisites: string[];
+  totalResources: number;
+  freeResourcesCount: number;
+  createdAt: Date;
+}
+
 // Types
 export type ResumeSnapshot = z.infer<typeof resumeSnapshotSchema>;
 export type AnalysisResult = z.infer<typeof analysisResultSchema>;
@@ -167,6 +250,8 @@ export type Resume = typeof resumes.$inferSelect;
 export type InsertResume = z.infer<typeof insertResumeSchema>;
 export type Session = typeof sessions.$inferSelect;
 export type InsertSession = z.infer<typeof insertSessionSchema>;
+export type LearningPlan = typeof learningPlans.$inferSelect;
+export type InsertLearningPlan = typeof learningPlans.$inferInsert;
 
 // Role templates for fallback
 export const ROLE_TEMPLATES: Record<string, string> = {

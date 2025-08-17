@@ -67,12 +67,19 @@ export interface IStorage {
   updateResumeDraft(id: string, draft: Partial<InsertResumeBuilderDraft>): Promise<ResumeBuilderDraft>;
   deleteResumeDraft(id: string): Promise<void>;
   
+  // Learning Plan operations
+  saveLearningPlan(resumeId: string, learningPlan: any): Promise<void>;
+  getLearningPlan(resumeId: string): Promise<any | null>;
+  updateLearningProgress(progress: any): Promise<any>;
+  
   // Cleanup operations (for ephemeral mode)
   cleanupExpiredSessions(): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
   private resumes: Map<string, Resume>;
+  private learningPlans: Map<string, any>; // resumeId -> learningPlan
+  private learningProgress: Map<string, any[]>; // planId -> progress[]
   private sessions: Map<string, Session>;
   private users: Map<string, User>;
   private careerPlansMap: Map<string, EnhancedCareerPlan>;
@@ -83,6 +90,8 @@ export class MemStorage implements IStorage {
 
   constructor() {
     this.resumes = new Map();
+    this.learningPlans = new Map();
+    this.learningProgress = new Map();
     this.sessions = new Map();
     this.users = new Map();
     this.careerPlansMap = new Map();
@@ -463,6 +472,65 @@ export class MemStorage implements IStorage {
 
   async deleteResumeDraft(id: string): Promise<void> {
     this.resumeDraftsMap.delete(id);
+  }
+
+  // Learning Plan operations
+  async saveLearningPlan(resumeId: string, learningPlan: any): Promise<void> {
+    this.learningPlans.set(resumeId, learningPlan);
+  }
+
+  async getLearningPlan(resumeId: string): Promise<any | null> {
+    return this.learningPlans.get(resumeId) || null;
+  }
+
+  async updateLearningProgress(progress: any): Promise<any> {
+    const { planId, moduleTitle, isCompleted, notes, rating, timeSpent, completedAt } = progress;
+    
+    if (!this.learningProgress.has(planId)) {
+      this.learningProgress.set(planId, []);
+    }
+    
+    const progressList = this.learningProgress.get(planId)!;
+    const existingIndex = progressList.findIndex(p => p.moduleTitle === moduleTitle);
+    
+    const progressEntry = {
+      id: randomUUID(),
+      planId,
+      moduleTitle,
+      isCompleted,
+      notes,
+      rating,
+      timeSpent,
+      completedAt,
+      createdAt: new Date()
+    };
+    
+    if (existingIndex >= 0) {
+      progressList[existingIndex] = progressEntry;
+    } else {
+      progressList.push(progressEntry);
+    }
+    
+    return progressEntry;
+  }
+
+  // Cleanup operations
+  async cleanupExpiredSessions(): Promise<void> {
+    const now = new Date();
+    const expiredThreshold = new Date(now.getTime() - 24 * 60 * 60 * 1000); // 24 hours ago
+    
+    const expiredSessions = Array.from(this.sessions.values()).filter(
+      session => session.ephemeral && session.createdAt && session.createdAt < expiredThreshold
+    );
+    
+    for (const session of expiredSessions) {
+      this.sessions.delete(session.id);
+      if (session.resumeId) {
+        this.resumes.delete(session.resumeId);
+      }
+    }
+    
+    console.log(`Cleaned up ${expiredSessions.length} expired sessions`);
   }
 }
 

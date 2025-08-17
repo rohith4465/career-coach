@@ -13,7 +13,8 @@ import {
   coachRequestSchema, 
   careerPlanRequestSchema, 
   exportRequestSchema,
-  updateSnapshotRequestSchema 
+  updateSnapshotRequestSchema,
+  learningPlanRequestSchema 
 } from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { generateEnhancedCareerPlan } from "./services/enhanced-career-plan";
@@ -346,6 +347,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Update snapshot error:', error);
       res.status(500).json({ message: 'Failed to update snapshot' });
+    }
+  });
+
+  // Generate personalized learning plan
+  app.post('/api/generate-learning-plan', async (req, res) => {
+    try {
+      const validatedData = learningPlanRequestSchema.parse(req.body);
+      const { resumeId, targetRole, skillLevel, learningStyle, timeCommitment, requestId } = validatedData;
+      
+      // Get resume data
+      const resume = await storage.getResume(resumeId);
+      if (!resume || !resume.snapshot) {
+        return res.status(404).json({ error: 'Resume not found or not parsed' });
+      }
+
+      console.log('🎓 Generating personalized learning plan...');
+      
+      // Generate learning plan
+      const { generatePersonalizedLearningPlan } = await import('./services/learning-plan-generator');
+      const learningPlan = await generatePersonalizedLearningPlan({
+        resume: resume.snapshot,
+        targetRole,
+        skillLevel,
+        learningStyle,
+        timeCommitment
+      });
+
+      // Store learning plan
+      await storage.saveLearningPlan(resumeId, learningPlan);
+      
+      console.log('✅ Learning plan generated successfully');
+      res.json({ learningPlan });
+      
+    } catch (error) {
+      console.error('Learning plan generation failed:', error);
+      res.status(500).json({ 
+        error: 'Failed to generate learning plan',
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get learning plan
+  app.get('/api/learning-plan/:resumeId', async (req, res) => {
+    try {
+      const { resumeId } = req.params;
+      const learningPlan = await storage.getLearningPlan(resumeId);
+      
+      if (!learningPlan) {
+        return res.status(404).json({ error: 'Learning plan not found' });
+      }
+      
+      res.json({ learningPlan });
+    } catch (error) {
+      console.error('Failed to get learning plan:', error);
+      res.status(500).json({ error: 'Failed to retrieve learning plan' });
+    }
+  });
+
+  // Update learning progress
+  app.post('/api/learning-progress', async (req, res) => {
+    try {
+      const { planId, moduleTitle, isCompleted, notes, rating, timeSpent } = req.body;
+      
+      const progress = await storage.updateLearningProgress({
+        planId,
+        moduleTitle,
+        isCompleted: isCompleted === 'true',
+        notes,
+        rating: rating ? parseInt(rating) : undefined,
+        timeSpent: timeSpent ? parseInt(timeSpent) : undefined,
+        completedAt: isCompleted === 'true' ? new Date() : undefined
+      });
+      
+      res.json({ progress });
+    } catch (error) {
+      console.error('Failed to update learning progress:', error);
+      res.status(500).json({ error: 'Failed to update progress' });
     }
   });
 
