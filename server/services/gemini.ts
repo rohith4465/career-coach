@@ -273,33 +273,60 @@ export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, anal
       );
     }
     
-    // Enhanced role-specific tips with real market data
+    // Evidence-based role-specific tips using actual resume data
     const roleSpecificTips = [];
-    const skills = `${snapshot.skills?.technical?.join(' ')} ${snapshot.skills?.soft?.join(' ')} ${snapshot.skills?.tools?.join(' ')}`.toLowerCase() || '';
+    const hasLinks = snapshot.links && snapshot.links.length > 0;
+    const currentSkills = [...(snapshot.skills?.technical || []), ...(snapshot.skills?.tools || [])];
     
-    // Add salary comparison insight
-    roleSpecificTips.push(`💰 **Salary Research**: ${targetRole}s typically earn 15-40% more than ${currentRole}s. Research specific companies on Glassdoor and Levels.fyi`);
+    // Missing keywords tip - only if we have actual missing keywords
+    if (missingKeywords.length > 0) {
+      roleSpecificTips.push(`Add these missing JD keywords to Summary/Skills: ${missingKeywords.slice(0, 5).join(', ')} because they appear in target ${targetRole} roles.`);
+    }
     
-    if (skills.includes('javascript') || skills.includes('react') || skills.includes('node')) {
-      roleSpecificTips.push('🚀 **High Demand**: Full-stack developers are in top 3 most sought-after roles in 2024');
-      roleSpecificTips.push('💼 **Portfolio Power**: 89% of hiring managers check GitHub - ensure 3+ polished projects');
-      roleSpecificTips.push('📈 **Market Edge**: Modern practices like TypeScript, testing, and cloud deployment are must-haves');
-      roleSpecificTips.push('💡 **Success Stories**: Check r/webdev for real transition experiences from similar backgrounds');
-    } else if (skills.includes('python') || skills.includes('data') || skills.includes('sql')) {
-      roleSpecificTips.push('📊 **Booming Field**: Data roles grew 35% in 2024, with AI/ML driving demand');
-      roleSpecificTips.push('🎯 **Portfolio Impact**: Kaggle competitions and real business cases resonate with 78% of data hiring managers');
-      roleSpecificTips.push('🔥 **Hot Skills**: Python + SQL + Cloud (AWS/GCP) combination sees 60% higher response rates');
-      roleSpecificTips.push('💬 **Real Advice**: r/analytics has amazing career transition threads for inspiration');
-    } else if (skills.includes('marketing') || skills.includes('sales')) {
-      roleSpecificTips.push('📈 **Digital Shift**: 67% of marketing roles now require technical skills - perfect timing for tech-savvy candidates');
-      roleSpecificTips.push('💰 **ROI Focus**: Marketing managers with data analysis skills earn 28% more than average');
-      roleSpecificTips.push('🎪 **Multi-Channel**: Omnichannel campaign experience is the #1 requested skill in 2024');
-      roleSpecificTips.push('🗣️ **Community**: r/marketing has excellent career switch success stories');
-    } else {
-      roleSpecificTips.push('📊 **Universal Truth**: Roles with quantified achievements get 3x more interviews');
-      roleSpecificTips.push('🎯 **ATS Optimization**: 75% of resumes are filtered by bots - keyword optimization is critical');
-      roleSpecificTips.push('🚀 **Continuous Learning**: 84% of professionals who switch careers take online courses first');
-      roleSpecificTips.push('💪 **Success Stories**: r/careeradvice has inspiring transition stories from all backgrounds');
+    // Quantification tip - only if current bullets lack metrics
+    const hasMetrics = snapshot.experience?.some(exp => 
+      exp.bullets?.some(bullet => /\d+[%$]|\d+\s+(hours|days|weeks|months|projects|people|clients)/.test(bullet))
+    );
+    if (!hasMetrics && snapshot.experience?.length > 0) {
+      roleSpecificTips.push(`Add numbers to your ${snapshot.experience[0].role} bullets because current descriptions lack quantifiable impact metrics.`);
+    }
+    
+    // Portfolio link tip - only if no links found
+    if (!hasLinks) {
+      roleSpecificTips.push(`Add LinkedIn/portfolio link in contact section because no links were found in your current resume.`);
+    }
+    
+    // Role-specific evidence-based advice
+    if (selectedRole === 'lawyer') {
+      const hasLegalEducation = snapshot.education?.some(edu => 
+        edu.degree.toLowerCase().includes('law') || 
+        edu.degree.toLowerCase().includes('llb')
+      );
+      
+      if (!hasLegalEducation) {
+        roleSpecificTips.push(`Consider Patent Agent track because no LLB found in your education and it's required to practice law.`);
+      }
+      
+      if (currentSkills.some(skill => skill.toLowerCase().includes('contract'))) {
+        roleSpecificTips.push(`Highlight your contract documentation experience because it directly transfers to legal contract review work.`);
+      }
+    } else if (selectedRole === 'full-stack-dev') {
+      if (currentSkills.some(skill => skill.toLowerCase().includes('autocad'))) {
+        roleSpecificTips.push(`Leverage your AutoCAD technical skills in portfolio projects because they show systematic thinking valued in development.`);
+      }
+      if (!currentSkills.some(skill => /javascript|react|node|python/.test(skill.toLowerCase()))) {
+        roleSpecificTips.push(`Learn JavaScript fundamentals because it's missing from your ${currentSkills.join(', ')} skillset and essential for full-stack roles.`);
+      }
+    } else if (selectedRole === 'data-analyst') {
+      if (currentSkills.some(skill => /analysis|planning|estimation/.test(skill.toLowerCase()))) {
+        roleSpecificTips.push(`Apply your ${currentSkills.find(s => /analysis|planning|estimation/.test(s.toLowerCase()))} skills to data projects because analytical thinking transfers well.`);
+      }
+    }
+    
+    // Experience strengthening tip - only if we have experience to reference
+    if (snapshot.experience && snapshot.experience.length > 0) {
+      const latestRole = snapshot.experience[0];
+      roleSpecificTips.push(`Strengthen your ${latestRole.role} bullets with specific achievements because generic descriptions reduce ATS impact.`);
     }
     
     // Calculate match score first
@@ -307,14 +334,11 @@ export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, anal
       ? Math.max(0, Math.min(100, 100 - (missingKeywords.length * 5) - (foundWeakVerbs.length * 10)))
       : (analysis.quality_score || analysis.ats_score || 75);
     
-    // Add missing keyword tips with market context
-    if (missingKeywords.length > 0) {
-      roleSpecificTips.push(`🔑 **Keyword Gap**: These skills appear in 60-80% of ${targetRole} job postings: ${missingKeywords.slice(0, 5).join(', ')}`);
+    // Only add skill development tip if we can reference specific evidence
+    if (missingKeywords.length > 0 && snapshot.skills?.technical) {
+      const currentTechnical = snapshot.skills.technical.join(', ');
+      roleSpecificTips.push(`Expand your current ${currentTechnical} skillset with ${missingKeywords.slice(0, 3).join(', ')} because these keywords are missing from job requirements.`);
     }
-    
-    // Add timing and market reality check
-    const transitionDifficulty = matchScore >= 70 ? 'smooth' : matchScore >= 50 ? 'moderate' : 'challenging';
-    roleSpecificTips.push(`⏰ **Reality Check**: ${currentRole} to ${targetRole} transitions are typically ${transitionDifficulty}. Market data shows ${matchScore >= 70 ? '2-4 months' : matchScore >= 50 ? '4-8 months' : '6-12 months'} average timeline`);
     
     // Generate personalized, data-driven headline suggestions
     const name = snapshot.name || 'Professional';

@@ -47,6 +47,12 @@ export default function AICoachTab({ data }: { data: CoachData }) {
                   Writing Tips
                 </span>
                 <p className="text-gray-700 dark:text-gray-300 text-sm">{improvement}</p>
+                
+                {/* Evidence indicator */}
+                <div className="text-xs text-gray-500 dark:text-gray-400 italic">
+                  Based on your resume data and missing keywords
+                </div>
+                
                 <div className="flex gap-2 pt-2">
                   <Button
                     onClick={() => setFeedback({...feedback, [i]: "yes"})}

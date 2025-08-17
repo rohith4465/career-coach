@@ -5,6 +5,7 @@ import { randomUUID } from "crypto";
 import { storage } from "./storage";
 import { parseResumeFile } from "./services/resume-parser";
 import { analyzeResumeWithJD, analyzeResumeQuality, generateCoachingSuggestions, generateCareerPlan, getRoleTemplate } from "./services/gemini";
+import { sanitizeCoaching } from "./services/coach-filter";
 import { generateReportPDF } from "./services/pdf-generator";
 import { 
   parseRequestSchema, 
@@ -220,7 +221,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const selectedRole = resume.mode?.includes(':') ? resume.mode.split(':')[1] : undefined;
       console.log('🤖 Coach endpoint - mode:', resume.mode, 'selectedRole:', selectedRole);
       
-      const coaching = await withRetry(() => 
+      const rawCoaching = await withRetry(() => 
         withTimeout(
           generateCoachingSuggestions(
             resume.snapshot!, 
@@ -232,7 +233,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         )
       );
 
-      // Update resume with coaching
+      // Sanitize coaching to remove generic template content and ensure evidence-based tips
+      const coaching = sanitizeCoaching(
+        rawCoaching,
+        resume.analysis.red_flags || [], // Using red_flags as gaps
+        resume.analysis.missing_keywords || [],
+        resume.snapshot,
+        resume.analysis,
+        selectedRole
+      );
+
+      // Update resume with sanitized coaching
       await storage.updateResumeCoaching(resumeId, coaching);
       await storage.updateSessionStatus(session.id, "complete");
 

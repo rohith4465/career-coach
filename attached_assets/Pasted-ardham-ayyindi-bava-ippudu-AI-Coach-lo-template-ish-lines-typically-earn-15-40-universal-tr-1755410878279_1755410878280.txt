@@ -1,0 +1,186 @@
+ardham ayyindi bava — ippudu AI Coach lo template-ish lines (“typically earn 15–40%…”, “universal truth…”) ostunnayi. Diniki reason: prompt loose ga undi + frontend lo “filler tips” allowed. **Fix = 3 layers**:
+
+---
+
+## 1) Tighten the prompt (no generic facts, every tip must tie back to resume/JD)
+
+**SYSTEM (replace your old one):**
+
+```
+You are CareerCoach Pro. Output ONLY JSON for keys: snapshot, analysis, coach, career_plan.
+
+STRICT RULES
+- ABSOLUTELY NO generic claims (e.g., salary ranges, “universal truth”, market stats).
+- Every coaching tip MUST reference at least one of:
+  - a detected gap (from "analysis.gaps")
+  - a missing keyword (from "analysis.missing_keywords")
+  - a concrete field in resume_json (skills/tools/experience/education/projects)
+- If there is no evidence in resume/JD for a tip, DO NOT produce that tip.
+- Be specific and actionable. Use the user's target role and job description.
+- English output. No prose outside JSON.
+```
+
+**USER (server fills these; pass the analysis you computed first so model must use it):**
+
+```
+role_template: "{{role_template}}"
+job_description:
+"""
+{{job_description}}
+"""
+
+resume_json:
+{{stringified_resume_json}}
+
+analysis_from_rules:
+{{JSON.stringify(ruleBasedAnalysis)}}  // strengths, gaps, missing_keywords
+
+OUTPUT REQUIREMENTS
+- coach.bullet_improvements: 5 items. Each item must include a "because" clause that quotes either (a) a missing keyword, or (b) a resume field.
+  Example: "Add 'legal drafting' in Summary because JD requires it and it is missing from your skills."
+- coach.action_plan: 7 steps, ordered. Reference resume fields (company names, projects) where relevant.
+- Remove any statement about salaries, universal averages, or broad industry facts.
+```
+
+---
+
+## 2) Server-side filter (drop boilerplate even if a model tries)
+
+Add a post-processor that rejects “templaty” lines before showing them.
+
+```python
+# server/coach_filter.py
+import re
+
+GENERIC_PATTERNS = [
+    r"earn\s+\d{1,2}\s*[-–]\s*\d{1,2}%",  # salary ranges
+    r"\buniversal truth\b",
+    r"\b84%\b|\b75%\b|\b3x\b",            # catchy generic stats
+    r"\bglassdoor\b|\blevels\.fyi\b",     # salary sites
+]
+
+def is_generic(text: str) -> bool:
+    t = text.lower()
+    return any(re.search(rx, t) for rx in GENERIC_PATTERNS)
+
+def has_evidence(text: str, gaps, missing_keywords, resume_json) -> bool:
+    bag = set([w.lower() for w in missing_keywords])
+    # check if it mentions at least one missing keyword or resume skill/tool/title
+    tokens = re.findall(r"[a-zA-Z][a-zA-Z\-]{2,}", text.lower())
+    resume_terms = set()
+    resume_terms |= set([s.lower() for s in resume_json.get("skills",{}).get("technical",[])])
+    resume_terms |= set([s.lower() for s in resume_json.get("skills",{}).get("tools",[])])
+    for e in resume_json.get("experience",[]):
+        resume_terms.add(e["title"].lower()); resume_terms.add(e["company"].lower())
+    return bool(bag.intersection(tokens) or resume_terms.intersection(tokens))
+
+def sanitize_coach(coach, gaps, missing_keywords, resume_json):
+    tips = []
+    for t in coach.get("bullet_improvements", []):
+        if not is_generic(t) and has_evidence(t, gaps, missing_keywords, resume_json):
+            tips.append(t)
+    # backfill with deterministic tips tied to gaps
+    rules = []
+    if any("Quantify" in g or "quantify" in g for g in gaps):
+        rules.append("Add metrics (%, #, time) to 3 bullets because your bullets lack numbers.")
+    if missing_keywords:
+        rules.append(f"Work 5 missing terms into Summary/Skills: {', '.join(missing_keywords[:5])}.")
+    if not resume_json.get("contact",{}).get("links"):
+        rules.append("Add a portfolio/LinkedIn link because none were found in contact info.")
+    coach["bullet_improvements"] = (tips + rules)[:5]
+    return coach
+```
+
+Call `sanitize_coach()` right after you get the model (or your rule-based) output.
+
+---
+
+## 3) Rule-based advice (so it’s “real-time” even with AI OFF)
+
+Map **gaps → tips** with values from the actual resume/JD.
+
+```python
+# server/coach_rules.py
+def rule_coach(resume, analysis, role_template):
+    missing = analysis["missing_keywords"]
+    gaps = analysis["gaps"]
+    skills = resume.get("skills",{})
+    have_links = bool(resume.get("contact",{}).get("links"))
+
+    tips = []
+    # tie every tip to evidence
+    if missing:
+        tips.append(f"Add these JD terms in Summary/Skills because they are missing: {', '.join(missing[:6])}.")
+    if any("Quantify" in g or "metrics" in g.lower() for g in gaps):
+        tips.append("Add %/#/time metrics to your latest role bullets because current bullets have no numbers.")
+    if role_template == "Lawyer":
+        has_llb = any("llb" in e["degree"].lower() for e in resume.get("education",[]))
+        if not has_llb:
+            tips.append("State 'Patent Agent track' or 'LLB plan' because an LLB is required to practice; it's not in your education.")
+    if skills.get("tools"):
+        top = ", ".join(skills["tools"][:3])
+        tips.append(f"Keep only role-relevant tools up top (e.g., {top}) and move others to a subsection to improve ATS focus.")
+    if not have_links:
+        tips.append("Add LinkedIn/portfolio link in contact because no links were found.")
+    tips = tips[:5]
+
+    plan = [
+      "Rewrite Summary for the target role using 5 missing keywords.",
+      "Quantify at least 3 achievements in the latest role/project.",
+      "Create 1 portfolio artifact (case study or code/notebook or sample contract).",
+      "Ask a mentor for feedback; revise and proofread.",
+      "Tailor resume for 5 JD postings; track results.",
+      "Add one relevant certificate (pick from the Career Plan resources).",
+      "Refresh LinkedIn with the same keywords; add link to resume."
+    ]
+    return {"bullet_improvements": tips, "action_plan": plan, "keyword_pack": missing[:30]}
+```
+
+If you keep the LLM, **combine both**:
+
+1. produce JSON with the tightened prompt
+2. run `sanitize_coach()` as a post-filter
+3. if <5 tips remain, **append** from `rule_coach()`.
+
+---
+
+## What you’ll see after this
+
+* No more “15–40% salary”/“universal truth” lines.
+* Every tip says **what to change + why (evidence)**.
+* For your current test (Civil → Lawyer): it will explicitly say *“LLB required… consider Patent Agent track”* and show legal keywords missing.
+* Career Plan will show Lawyer-specific **tracks** instead of generic learning items.
+
+---
+
+## Quick regression test (use your current resume + role=Lawyer)
+
+Expected top tips (examples you should start seeing):
+
+* “Add ‘legal drafting’, ‘contract review’, ‘compliance’ in Summary/Skills because these JD terms are missing.”
+* “Create a 1-page case study on contract documentation leveraging your ‘Contract Documentation’ skill to bridge domain.”
+* “Present ‘Patent Agent track’ or ‘LLB plan’ in Career Plan because no LLB is found in education.”
+* “Quantify internship bullets (e.g., BOQ items produced/week) because current bullets lack numbers.”
+* “Add LinkedIn/portfolio link because contact info has no links.”
+
+---
+
+## One small UI tweak (makes it feel ‘real’)
+
+Under each coach card, add a tiny **“Why you’re seeing this”** line showing the matched evidence:
+
+* Missing keyword chips it targeted
+* Resume field it referenced (e.g., Tools: AutoCAD, STAAD.Pro)
+
+This proofs personalization visually.
+
+---
+
+Cheyyadaniki steps summary:
+
+1. Replace SYSTEM/USER prompts above.
+2. Add the server `sanitize_coach()` filter.
+3. Merge in `rule_coach()` as fallback.
+4. Show “why you’re seeing this” evidence line in UI.
+
+Idi pettaki, output **role-specific, resume-grounded** ga untundi—templates aadavvu.
