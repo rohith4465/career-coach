@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RefreshCw, Quote, Heart, Share } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import mithraLogo from "../assets/mithra-logo.png";
 
 interface MotivationalQuote {
   id: string;

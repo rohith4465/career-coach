@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar, Clock, MapPin, Monitor, Shield, Download } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import mithraLogo from "../assets/mithra-logo.png";
 
 interface LoginSession {
   id: string;
@@ -43,9 +44,12 @@ export default function LoginHistoryDashboard() {
     <div className="space-y-6" data-testid="login-history-dashboard">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Login History & Security</h2>
-          <p className="text-gray-600 dark:text-gray-400">Monitor your account activity and manage security settings</p>
+        <div className="flex items-center gap-4">
+          <img src={mithraLogo} alt="Mithra Career Guidance" className="h-8 w-auto" />
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Login History & Security</h2>
+            <p className="text-gray-600 dark:text-gray-400">Monitor your account activity and manage security settings</p>
+          </div>
         </div>
         <Button variant="outline" data-testid="button-download-history">
           <Download className="w-4 h-4 mr-2" />
