@@ -13,7 +13,7 @@ export default function AnalysisTab({ data }: { data: AnalysisData }) {
   const [q, setQ] = useState("");
 
   const filt = (arr: string[]) =>
-    arr.filter(x => x.toLowerCase().includes(q.toLowerCase()));
+    arr.filter(x => typeof x === 'string' && x.toLowerCase().includes(q.toLowerCase()));
 
   const strengths = useMemo(() => filt(data.strengths || []), [data, q]);
   const gaps = useMemo(() => filt(data.gaps || []), [data, q]);
@@ -49,7 +49,7 @@ export default function AnalysisTab({ data }: { data: AnalysisData }) {
       purple: "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800",
     };
     return (
-      <span className={`px-2 py-1 rounded-full border text-sm ${colorMap[color]}`} data-testid={`chip-${color}-${t.toLowerCase().replace(/\s+/g, '-')}`}>
+      <span className={`px-2 py-1 rounded-full border text-sm ${colorMap[color]}`} data-testid={`chip-${color}-${typeof t === 'string' ? t.toLowerCase().replace(/\s+/g, '-') : 'unknown'}`}>
         {t}
       </span>
     );
