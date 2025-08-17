@@ -67,8 +67,8 @@ def extract_contact_info(text: str) -> Dict[str, Optional[str]]:
     email_pattern = r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'
     emails = re.findall(email_pattern, text)
     
-    # Phone pattern (various formats)
-    phone_pattern = r'(?:\+?1[-.\s]?)?\(?([0-9]{3})\)?[-.\s]?([0-9]{3})[-.\s]?([0-9]{4})|(?:\+91[-.\s]?)?[789]\d{9}'
+    # Phone pattern (various formats) - fixed character range
+    phone_pattern = r'(?:\+?1[.\s-]?)?\(?([0-9]{3})\)?[.\s-]?([0-9]{3})[.\s-]?([0-9]{4})|(?:\+91[.\s-]?)?[789]\d{9}'
     phones = re.findall(phone_pattern, text)
     
     # Name extraction (first line that looks like a name)
@@ -81,7 +81,7 @@ def extract_contact_info(text: str) -> Dict[str, Optional[str]]:
                 name = line
                 break
     
-    # LinkedIn pattern
+    # LinkedIn pattern - fixed character range  
     linkedin_pattern = r'(?:https?://)?(?:www\.)?linkedin\.com/in/([A-Za-z0-9-]+)'
     linkedin_matches = re.findall(linkedin_pattern, text)
     

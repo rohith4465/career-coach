@@ -97,7 +97,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check cache first with extended timeout for AI parsing
       const { snapshot, hash } = await withTimeout(
         parseResumeFile(req.file.buffer, req.file.originalname),
-        45000 // 45s timeout for AI parsing
+        120000 // 2 minutes timeout for AI parsing
       );
       
       const existingResume = await storage.getResumeByHash(hash);
