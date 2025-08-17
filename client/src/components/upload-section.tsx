@@ -22,6 +22,12 @@ export default function UploadSection({ analyzer }: UploadSectionProps) {
 
   const handleFileUpload = async (file: File) => {
     try {
+      // Show initial progress toast
+      toast({
+        title: "Processing Resume",
+        description: "Parsing your resume with AI. This may take 30-45 seconds...",
+      });
+      
       await analyzer.uploadResume(file);
       toast({
         title: "Success",
@@ -31,11 +37,21 @@ export default function UploadSection({ analyzer }: UploadSectionProps) {
         analyzer.setActiveTab('snapshot');
       }
     } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Upload failed",
-        variant: "destructive",
-      });
+      const errorMessage = error instanceof Error ? error.message : "Upload failed";
+      
+      if (errorMessage.includes("timeout")) {
+        toast({
+          title: "Upload Timeout",
+          description: "AI parsing is taking longer than expected. Please try uploading again or use a different file format.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Upload Error",
+          description: errorMessage,
+          variant: "destructive",
+        });
+      }
     }
   };
 

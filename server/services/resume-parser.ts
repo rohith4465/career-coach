@@ -102,7 +102,7 @@ IMPORTANT:
 - Don't miss education info even if it's in a summary or embedded in other sections`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-pro",
+      model: "gemini-2.5-flash", // Use faster model for parsing
       config: {
         responseMimeType: "application/json",
         responseSchema: {
@@ -204,7 +204,7 @@ IMPORTANT:
         soft: parsedData.skills?.soft || [],
         tools: parsedData.skills?.tools || []
       },
-      warnings: parsedData.education && parsedData.education.length === 0 ? ["No education section found"] : []
+      warnings: (!parsedData.education || parsedData.education.length === 0) ? ["No education section found"] : []
     };
 
     console.log('📚 Education parsing result:', {
@@ -217,7 +217,41 @@ IMPORTANT:
     return snapshot;
   } catch (error) {
     console.error('AI parsing failed, falling back to basic parsing:', error);
-    return parseStructuredDataFallback(text);
+    
+    // Try simpler AI parsing with fewer requirements
+    try {
+      console.log('🔄 Trying simpler AI parsing approach...');
+      const simplePrompt = `Extract basic information from this resume text in JSON format:
+${text.substring(0, 2000)} // Limit text for faster processing
+
+Return JSON with: {"name": "", "email": "", "phone": "", "education": [{"degree": "", "institute": ""}], "experience": [{"role": "", "org": ""}], "skills": {"technical": []}}`;
+
+      const fallbackResponse = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        config: { responseMimeType: "application/json" },
+        contents: simplePrompt,
+      });
+
+      const simpleData = JSON.parse(fallbackResponse.text || "{}");
+      
+      return {
+        name: simpleData.name || "",
+        email: simpleData.email || "",
+        phone: simpleData.phone || "",
+        links: [],
+        experience: simpleData.experience || [],
+        education: simpleData.education || [],
+        skills: {
+          technical: simpleData.skills?.technical || [],
+          soft: [],
+          tools: []
+        },
+        warnings: ["Used simplified parsing due to processing timeout"]
+      };
+    } catch (simpleFallbackError) {
+      console.error('Simple AI parsing also failed, using basic fallback:', simpleFallbackError);
+      return parseStructuredDataFallback(text);
+    }
   }
 }
 

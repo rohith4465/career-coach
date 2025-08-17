@@ -99,10 +99,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ephemeral: true
       });
 
-      // Check cache first
+      // Check cache first with extended timeout for AI parsing
       const { snapshot, hash } = await withTimeout(
         parseResumeFile(req.file.buffer, req.file.originalname),
-        20000 // 20s timeout
+        45000 // 45s timeout for AI parsing
       );
       
       const existingResume = await storage.getResumeByHash(hash);
