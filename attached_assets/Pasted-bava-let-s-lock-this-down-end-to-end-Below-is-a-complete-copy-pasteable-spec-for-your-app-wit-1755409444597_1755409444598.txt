@@ -1,0 +1,502 @@
+bava, let’s lock this down end-to-end. Below is a **complete, copy-pasteable spec** for your app with this UI (Landing → Builder → Parser → Resume Analysis). It includes:
+
+* data contract (one JSON used by builder, parser, and analysis)
+* API routes + analyzer logic (no billing)
+* exact **tab designs** (Snapshot / Analysis / AI Coach / Career Plan)
+* **role templates** (Lawyer, Data Analyst, Civil PM) that auto-fill JD keywords
+* a **golden system prompt** (if/when you re-enable AI later)
+* **sample resume JSON** (pre-filled from your screenshots) so all tabs show full data immediately
+
+---
+
+# 1) App flow (UX)
+
+**Landing**
+→ CTA “Create Resume” (to `/builder`) and “Test ATS readability” (to `/parser`).
+
+**Builder**
+→ Form that writes into `resumeDraft: ResumeJSON`.
+
+**Parser**
+→ Upload PDF/DOCX → run `preprocess → parse → map → ResumeJSON`. Let user edit before saving.
+
+**Resume Analysis**
+→ Tabs: **Snapshot**, **Analysis**, **AI Coach**, **Career Plan** — all render from one object returned by `/analyze`.
+
+> Guarantee: even if parsing fails or AI is off, every tab shows content (rule-based analyzer + defaults).
+
+---
+
+# 2) Single data contract (types)
+
+```ts
+// shared/types.ts
+export type Contact = { name: string; email: string; phone?: string; links?: string[] };
+
+export type Education = {
+  degree: string; institution: string; location?: string;
+  start?: string; end?: string; coursework?: string[];
+};
+
+export type Experience = {
+  title: string; company: string; location?: string;
+  start?: string; end?: string; bullets: string[];
+};
+
+export type Project = { name: string; link?: string; bullets: string[] };
+
+export type Skills = { technical: string[]; tools: string[]; soft: string[] };
+
+export type ResumeJSON = {
+  contact: Contact;
+  summary: string;
+  education: Education[];
+  experience: Experience[];
+  projects: Project[];
+  skills: Skills;
+  certifications: string[];
+};
+```
+
+---
+
+# 3) API (FastAPI) — no external AI
+
+### `POST /builder/validate`
+
+* input: `ResumeJSON`
+* output: `{ ok: boolean, errors: string[] }`
+
+### `POST /analyze`
+
+* input: `{ resume: ResumeJSON, job_description?: string, role_template?: string }`
+* output: `{ ok: true, result: AnalysisBundle }`
+
+### AnalysisBundle (what tabs render)
+
+```ts
+export type AnalysisBundle = {
+  snapshot: {
+    headline: string;
+    current_role: string;
+    target_role: string;
+    ats_score: number;        // 0-100
+    summary_points: string[]; // 3-5 bullets
+  };
+  analysis: {
+    strengths: string[];
+    gaps: string[];
+    missing_keywords: string[];
+  };
+  coach: {
+    bullet_improvements: string[];
+    action_plan: string[]; // 7 steps
+    keyword_pack: string[];
+  };
+  career_plan: {
+    short_term: string[];
+    medium_term: string[];
+    long_term: string[];
+    tracks?: Record<string, {short_term:string[]; medium_term:string[]; long_term:string[];}>;
+  };
+};
+```
+
+---
+
+# 4) Analyzer (rule-based, fast, reliable)
+
+```py
+# server/analyzer.py
+import re, unicodedata
+from collections import Counter
+
+def normalize(text:str)->str:
+    t = unicodedata.normalize("NFKC", text)
+    t = re.sub(r'(\w)-\n\s*(\w)', r'\1\2', t)   # join hyphen wraps
+    t = t.replace("•", "\n- ").replace("–","-").replace("—","-")
+    return t
+
+def words(s): return [w.lower() for w in re.findall(r"[a-zA-Z][a-zA-Z\-]{2,}", s)]
+
+def infer_current_role(resume):
+    if resume["experience"]:
+        last = sorted(resume["experience"], key=lambda e: (e.get("end") or "9999"), reverse=True)[0]
+        return last["title"]
+    return "Student / Fresher"
+
+ROLE_TEMPLATES = {
+  "Lawyer": ["LLB","legal","litigation","drafting","contract","compliance","ip","ipr","case law","aibe","bar","privacy","gdpr","dpdp"],
+  "Data Analyst": ["sql","excel","tableau","powerbi","python","pandas","dashboard","etl","ab testing","regression","forecast","kpi"],
+  "Civil Project Manager": ["primavera","ms project","bim","autocad","staad","boq","rcc","estimation","safety","qa qc","schedule","cost"]
+}
+
+def analyze(resume, jd_text="", role_template=None):
+    # bag of words from resume
+    resume_corpus = " ".join([
+        resume.get("summary",""),
+        " ".join(sum([e["bullets"] for e in resume.get("experience",[])], [])),
+        " ".join(sum([p["bullets"] for p in resume.get("projects",[])], [])),
+        " ".join(resume.get("skills",{}).get("technical",[]) + resume.get("skills",{}).get("tools",[]) + resume.get("skills",{}).get("soft",[]))
+    ])
+    corpus_words = set(words(resume_corpus))
+
+    # keywords we expect
+    jd_kw = set(w for w in words(jd_text) if len(w)>3)
+    if role_template and role_template in ROLE_TEMPLATES:
+        jd_kw |= set([w.lower() for w in ROLE_TEMPLATES[role_template]])
+
+    # missing keywords (cap at 25)
+    missing = sorted([k for k in jd_kw if k not in corpus_words])[:25]
+
+    # basic strengths/gaps
+    strengths, gaps = [], []
+    if resume.get("experience"): strengths.append("Relevant experience present")
+    else: gaps.append("Add at least one internship/experience entry")
+
+    if resume.get("skills",{}).get("technical"): strengths.append("Technical skills listed")
+    else: gaps.append("Add a technical skills section with 8–15 items")
+
+    has_metrics = any(re.search(r'(\d+%|\d+\s?(days|months|₹|\$|hours))', b, re.I) for e in resume.get("experience",[]) for b in e["bullets"])
+    if has_metrics: strengths.append("Bullets include measurable outcomes")
+    else: gaps.append("Quantify achievements with % / # / time / cost")
+
+    # readiness score
+    score = max(35, 100 - len(missing))
+    current_role = infer_current_role(resume)
+    target_role = role_template or "Not specified"
+
+    # coaching
+    bullet_improvements = [
+      "Start every bullet with a strong verb (Led, Designed, Improved).",
+      "Add 2–3 metrics across your latest role/project.",
+      "Mirror top JD keywords in Summary & Skills.",
+      "Move Skills above Education for ATS friendliness.",
+      "Keep bullets ≤ 2 lines; avoid paragraphs."
+    ]
+    action_plan = [
+      "Rewrite the Summary for the target role.",
+      "Add 5 missing keywords naturally into bullets.",
+      "Quantify at least 3 achievements.",
+      "Add a portfolio link or project demo.",
+      "Run spell/grammar check.",
+      "Export as PDF with simple fonts.",
+      "Re-order: Experience → Projects → Skills → Education."
+    ]
+    keyword_pack = sorted(list(jd_kw))[:30]
+
+    # career plan (generic + role-specific)
+    cp = {
+      "short_term": ["Fix resume formatting and add metrics.", "Close top 5 missing keywords.", "Publish one polished project."],
+      "medium_term": ["Earn 1 certification aligned to role.", "Expand portfolio / contributions.", "Network/outreach (10 contacts)."],
+      "long_term": ["Target the next role level.", "Mentor juniors or present a talk.", "Keep a quarterly upskilling plan."]
+    }
+    if role_template=="Lawyer":
+      cp["tracks"] = {
+        "LLB Track": {
+          "short_term": ["Prepare for 3-year LLB entrance.", "Shadow a lawyer or legal ops team.", "Learn legal drafting basics."],
+          "medium_term": ["Start LLB; intern every semester.", "Pick specialization: IP/Contract/Compliance."],
+          "long_term": ["Enroll in State Bar; clear AIBE; practice."]
+        },
+        "Patent Agent Track": {
+          "short_term": ["Study Indian Patents Act", "Past paper drills", "Draft 3 mock specs"],
+          "medium_term": ["Clear exam; join IP firm or in-house."],
+          "long_term": ["Optionally pursue LLB for litigation."]
+        }
+      }
+    if role_template=="Civil Project Manager":
+      cp["short_term"] += ["Finish Primavera/MSP basics", "Build a sample schedule & BOQ"]
+      cp["medium_term"] += ["On-site internship", "BIM/QA-QC exposure"]
+
+    return {
+      "snapshot": {
+        "headline": f"Considering switch: {current_role} → {target_role}",
+        "current_role": current_role,
+        "target_role": target_role,
+        "ats_score": score,
+        "summary_points": [
+          strengths[0] if strengths else "Add strengths",
+          gaps[0] if gaps else "Looks solid",
+          f"{len(missing)} keywords to add"
+        ]
+      },
+      "analysis": {"strengths": strengths, "gaps": gaps, "missing_keywords": missing},
+      "coach": {"bullet_improvements": bullet_improvements, "action_plan": action_plan, "keyword_pack": keyword_pack},
+      "career_plan": cp
+    }
+```
+
+---
+
+# 5) Frontend tabs (Tailwind layout)
+
+### Snapshot
+
+* Left: ATS Score (ring/progress) + headline.
+* Right: 3–5 summary bullets + current & target role chips.
+
+```jsx
+// components/tabs/Snapshot.tsx
+export default function Snapshot({data}:{data:AnalysisBundle["snapshot"]}) {
+  return (
+    <div className="grid md:grid-cols-3 gap-4">
+      <div className="col-span-1 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-4xl font-bold">{data.ats_score}</div>
+          <div className="text-sm text-gray-500">ATS Score</div>
+        </div>
+      </div>
+      <div className="col-span-2">
+        <h3 className="font-semibold text-lg">{data.headline}</h3>
+        <div className="mt-2 flex gap-2">
+          <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700">{data.current_role}</span>
+          <span className="px-3 py-1 rounded-full bg-green-100 text-green-700">{data.target_role}</span>
+        </div>
+        <ul className="mt-3 list-disc ml-6 space-y-1">
+          {data.summary_points.map((p,i)=><li key={i}>{p}</li>)}
+        </ul>
+      </div>
+    </div>
+  );
+}
+```
+
+### Analysis
+
+* 3 columns: **Strengths**, **Gaps**, **Missing Keywords** (chips, copy button).
+
+```jsx
+export default function AnalysisTab({data}:{data:AnalysisBundle["analysis"]}) {
+  const Chip = ({t}:{t:string}) => <span className="px-2 py-1 rounded-full bg-gray-100">{t}</span>;
+  return (
+    <div className="grid md:grid-cols-3 gap-4">
+      <div><h4 className="font-semibold mb-2">Strengths</h4>
+        <div className="flex flex-wrap gap-2">{data.strengths.map((s,i)=><Chip t={s} key={i}/>)}</div></div>
+      <div><h4 className="font-semibold mb-2">Gaps</h4>
+        <div className="flex flex-wrap gap-2">{data.gaps.map((s,i)=><Chip t={s} key={i}/>)}</div></div>
+      <div><h4 className="font-semibold mb-2">Missing Keywords</h4>
+        <div className="flex flex-wrap gap-2">{data.missing_keywords.map((s,i)=><Chip t={s} key={i}/>)}</div></div>
+    </div>
+  );
+}
+```
+
+### AI Coach
+
+* Top: “Top 5 Bullet Improvements”
+* Bottom: “7-Step Action Plan” + **Keyword Pack** (copy to clipboard)
+
+```jsx
+export default function CoachTab({data}:{data:AnalysisBundle["coach"]}) {
+  return (
+    <div className="space-y-6">
+      <section>
+        <h4 className="font-semibold mb-2">Bullet Improvements</h4>
+        <ul className="list-decimal ml-6 space-y-1">{data.bullet_improvements.map((b,i)=><li key={i}>{b}</li>)}</ul>
+      </section>
+      <section>
+        <h4 className="font-semibold mb-2">7-Step Action Plan</h4>
+        <ol className="list-decimal ml-6 space-y-1">{data.action_plan.map((a,i)=><li key={i}>{a}</li>)}</ol>
+      </section>
+      <section>
+        <h4 className="font-semibold mb-2">Keyword Pack</h4>
+        <div className="flex flex-wrap gap-2">
+          {data.keyword_pack.map((k,i)=><span key={i} className="px-2 py-1 rounded-full bg-purple-100">{k}</span>)}
+        </div>
+      </section>
+    </div>
+  );
+}
+```
+
+### Career Plan
+
+* Default plan + optional **tracks** (tabs inside the tab).
+
+```jsx
+export default function CareerPlan({data}:{data:AnalysisBundle["career_plan"]}) {
+  return (
+    <div className="space-y-6">
+      <div className="grid md:grid-cols-3 gap-4">
+        {["short_term","medium_term","long_term"].map((k)=>(
+          <div key={k} className="p-4 rounded-2xl bg-green-50">
+            <h4 className="font-semibold capitalize">{k.replace("_"," ")}</h4>
+            <ul className="list-disc ml-6 mt-2 space-y-1">{data[k].map((x:string,i:number)=><li key={i}>{x}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+      {data.tracks && (
+        <div>
+          <h4 className="font-semibold mb-2">Tracks</h4>
+          <div className="grid md:grid-cols-2 gap-4">
+            {Object.entries(data.tracks).map(([name,plan])=>(
+              <div key={name} className="p-4 rounded-2xl bg-blue-50">
+                <h5 className="font-semibold mb-1">{name}</h5>
+                <div className="grid grid-cols-3 gap-4">
+                  {["short_term","medium_term","long_term"].map((k)=>(
+                    <div key={k}>
+                      <div className="text-xs font-medium text-gray-600 capitalize">{k.replace("_"," ")}</div>
+                      <ul className="list-disc ml-5 mt-1 space-y-1">{plan[k].map((x,i)=><li key={i}>{x}</li>)}</ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+# 6) Role presets (JD keyword injection)
+
+Use this dropdown (left pane): **Lawyer / Data Analyst / Civil PM**. When user picks one, pass `role_template` to `/analyze` and optionally pre-fill JD box with a tiny template.
+
+```ts
+export const ROLE_PRESETS: Record<string,string> = {
+  Lawyer: "Contract drafting, compliance, privacy, IPR, litigation, research, case law, AIBE, Bar, DPDP, GDPR",
+  "Data Analyst": "SQL, Excel, Tableau/PowerBI, Python Pandas, ETL, dashboard, A/B testing, regression, forecasting, KPI",
+  "Civil Project Manager": "Primavera P6, MS Project, AutoCAD, STAAD.Pro, BIM, BOQ, RCC, QA/QC, safety, cost, schedule"
+};
+```
+
+---
+
+# 7) Golden **system prompt** (only if you switch AI back later)
+
+```
+You are CareerCoach Pro. Output ONLY valid JSON with keys:
+snapshot, analysis, coach, career_plan.
+- Keep snapshot: headline, current_role, target_role, ats_score (0-100), summary_points[3-5].
+- analysis: strengths[], gaps[], missing_keywords[] (stemmed, lowercased).
+- coach: bullet_improvements[5], action_plan[7], keyword_pack[<=30].
+- career_plan: short_term[3-5], medium_term[3-5], long_term[3-5]. If target is “Lawyer” add tracks: { "LLB Track": {...}, "Patent Agent Track": {...} }.
+Be concise, actionable, and avoid fluff. Never include explanations outside JSON.
+```
+
+Use with any model; send `resume_json` + optional `job_description` + `role_template`.
+
+---
+
+# 8) Sample `ResumeJSON` (pre-filled from your screenshots)
+
+> Drop into localStorage or initial state so **all tabs show full data now**.
+
+```json
+{
+  "contact": {
+    "name": "Ankareddi V Saketh Murthy",
+    "email": "saketh.ankareddi@outlook.com",
+    "phone": "+91 7989406203",
+    "links": []
+  },
+  "summary": "Civil Engineering student pursuing Integrated M.Tech in Construction Technology and Management. Hands-on in structural analysis, BOQ preparation, estimation, and documentation. Tools: AutoCAD, STAAD.Pro, Fusion 360, Excel, PowerPoint. Finalist in INSDAG national competition.",
+  "education": [
+    {
+      "degree": "Integrated M.Tech in Construction Technology and Management",
+      "institution": "Vellore Institute of Technology, Chennai, India",
+      "location": "Chennai",
+      "start": "Aug 2021",
+      "end": "May 2026",
+      "coursework": [
+        "Estimation and Costing","Construction Equipment Management","Project Management",
+        "Construction Quality Control and Safety","Contract Management","Engineering Mechanics",
+        "Structural Engineering","Foundation Engineering","Design and Analysis of RCC and Steel Structures"
+      ]
+    }
+  ],
+  "experience": [
+    {
+      "title": "Intern, Engineering Department",
+      "company": "Tata Projects, Hyderabad, India",
+      "location": "Hyderabad",
+      "start": "Oct 2023",
+      "end": "Dec 2023",
+      "bullets": [
+        "Prepared RCC Reinforcement BOQ for Flue Gas Desulphurisation project at Vallur Thermal Power Station (3x500 MW).",
+        "Reviewed design documents and drawings; supported structural layout and component specification.",
+        "Collaborated across departments for documentation, estimation and project coordination."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "INSDAG National Competition – Steel Roof Design (Finalist 2024)",
+      "link": "",
+      "bullets": [
+        "Designed & analyzed steel roof using STAAD.Pro and AutoCAD as per IS 800 & IS 875.",
+        "Optimized member selection and detailing of welded/bolted joints; integrated design to align with station requirements."
+      ]
+    },
+    {
+      "name": "Geopolymer Foam Concrete – Material Testing",
+      "link": "",
+      "bullets": [
+        "Conducted tests on geopolymer foam concrete; evaluated compressive strength and water absorption."
+      ]
+    }
+  ],
+  "skills": {
+    "technical": ["Structural", "RCC Reinforcement BOQ Preparation", "Steel Design", "Load Analysis", "Detailing of Steel Structures", "Estimation and Costing", "Construction Planning", "Contract Documentation", "Project Management"],
+    "tools": ["AutoCAD","STAAD.Pro","Fusion 360","Excel","PowerPoint","BIM"],
+    "soft": ["Team Collaboration","Problem-Solving","Attention to Detail","Effective Communication"]
+  },
+  "certifications": [
+    "Bentley Education – BIM Curriculum (Intermediate)"
+  ]
+}
+```
+
+---
+
+# 9) How to use in your current UI (step-by-step)
+
+1. **State & Preset**
+
+   * On `/builder`, initialize `resumeDraft` with the **sample JSON** above.
+   * On role dropdown change, set `role_template` and prefill JD with the template text.
+
+2. **Analyze button**
+
+   * `POST /analyze` with `{ resume: resumeDraft, job_description: jdText, role_template }`.
+   * Save `analysisBundle` to state/localStorage.
+
+3. **Tabs render**
+
+   * Snapshot → `analysisBundle.snapshot`
+   * Analysis → `analysisBundle.analysis`
+   * AI Coach → `analysisBundle.coach`
+   * Career Plan → `analysisBundle.career_plan`
+
+4. **Never blank tabs**
+
+   * If API fails, call a local `analyzeLocal(resumeDraft, jdText, role_template)` (same logic as server) and render the result.
+
+5. **Parser page**
+
+   * After upload, run `normalize()` + your section rules to map into `ResumeJSON`.
+   * Show a diff preview and a **“Save to Builder”** button.
+
+6. **Export** (later)
+
+   * `/export/pdf` uses the `ResumeJSON` to produce a clean 1-page PDF (reportlab).
+   * `/export/report` to download the analysis as a simple PDF/HTML.
+
+---
+
+# 10) Micro-UI details (polish)
+
+* keep all cards with **rounded-2xl, shadow-sm, p-4**
+* chips = **rounded-full px-2 py-1**
+* long lists (keywords) → wrap & “copy all” button
+* validate builder fields inline (name/email required)
+* left sidebar: JD textarea + Role preset; “Analyze Resume” primary button
+* add **warm-up ping** to `/` on page load to avoid first-request lag
+
+---
+
+That’s the full playbook, bava. If you paste the types + analyzer + tab components + sample JSON, your **four tabs will show full, sensible data immediately**, and you can refine parsing later without breaking the UX.

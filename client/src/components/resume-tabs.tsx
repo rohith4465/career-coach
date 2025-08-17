@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import SnapshotTab from "./snapshot-tab";
-import AnalysisTab from "./analysis-tab";
-import CoachingTab from "./coaching-tab";
-import CareerPlanTab from "./career-plan-tab";
+import SnapshotTab from "./tabs/SnapshotTab";
+import AnalysisTab from "./tabs/AnalysisTab";
+import AICoachTab from "./tabs/AICoachTab";
+import CareerPlanTab from "./tabs/CareerPlanTab";
 import type { UseResumeAnalyzerReturn } from "@/hooks/use-resume-analyzer";
 
 interface ResumeTabsProps {
@@ -50,9 +50,45 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
       {/* Tab Content */}
       <div className="p-6">
         {activeTab === "snapshot" && <SnapshotTab analyzer={analyzer} />}
-        {activeTab === "analysis" && <AnalysisTab analyzer={analyzer} />}
-        {activeTab === "coaching" && <CoachingTab analyzer={analyzer} />}
-        {activeTab === "career-plan" && <CareerPlanTab analyzer={analyzer} />}
+        {activeTab === "analysis" && (
+          analyzer.analysis ? (
+            <AnalysisTab data={{
+              strengths: analyzer.analysis.strengths || [],
+              gaps: analyzer.analysis.red_flags || [], // Map red_flags to gaps
+              missing_keywords: analyzer.analysis.missing_keywords || []
+            }} />
+          ) : (
+            <div className="text-center py-12 text-gray-500">
+              Upload and analyze a resume to see detailed analysis
+            </div>
+          )
+        )}
+        {activeTab === "coaching" && (
+          analyzer.coaching ? (
+            <AICoachTab data={{
+              bullet_improvements: analyzer.coaching.role_specific_tips || [],
+              action_plan: analyzer.coaching.bullet_rewrites?.map(r => `Rewrite: "${r.old}" → "${r.new}"`) || [],
+              keyword_pack: analyzer.analysis?.missing_keywords || []
+            }} />
+          ) : (
+            <div className="text-center py-12 text-gray-500">
+              Complete analysis first to get personalized coaching advice
+            </div>
+          )
+        )}
+        {activeTab === "career-plan" && (
+          analyzer.careerPlan ? (
+            <CareerPlanTab data={{
+              short_term: analyzer.careerPlan.timeline?.days_0_30 || [],
+              medium_term: analyzer.careerPlan.timeline?.days_31_60 || [],
+              long_term: analyzer.careerPlan.timeline?.days_61_90 || []
+            }} />
+          ) : (
+            <div className="text-center py-12 text-gray-500">
+              Get coaching first to unlock your personalized career roadmap
+            </div>
+          )
+        )}
       </div>
     </div>
   );
