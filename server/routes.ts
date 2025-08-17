@@ -15,6 +15,9 @@ import {
   exportRequestSchema,
   updateSnapshotRequestSchema 
 } from "@shared/schema";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { generateEnhancedCareerPlan } from "./services/enhanced-career-plan";
+import { searchCourses } from "./services/course-integration";
 
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -65,6 +68,20 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup authentication
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
   
   // Parse endpoint
   app.post("/api/parse", upload.single('resume'), async (req, res) => {
@@ -368,6 +385,280 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error(`Update snapshot error [${req.body.requestId}]:`, error);
       res.status(500).json({ 
         error: error instanceof Error ? error.message : "Update failed" 
+      });
+    }
+  });
+
+  // Enhanced Career Plan Endpoint with Real-Time Courses
+  app.post("/api/enhanced-career-plan", async (req, res) => {
+    try {
+      const { resumeId, targetRole, requestId } = req.body;
+      
+      const resume = await storage.getResume(resumeId);
+      if (!resume || !resume.snapshot || !resume.analysis) {
+        return res.status(404).json({ error: "Resume analysis not found" });
+      }
+
+      // Generate enhanced career plan with real-time courses
+      const enhancedPlan = await withRetry(() => 
+        withTimeout(
+          generateEnhancedCareerPlan(
+            resume.snapshot!,
+            resume.analysis!,
+            targetRole
+          ),
+          90000
+        )
+      );
+
+      res.json({
+        ...enhancedPlan,
+        requestId
+      });
+
+    } catch (error) {
+      console.error(`Enhanced career plan error [${req.body.requestId}]:`, error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Enhanced career plan generation failed" 
+      });
+    }
+  });
+
+  // Course Search Endpoint
+  app.post("/api/search-courses", async (req, res) => {
+    try {
+      const { query, provider, level, duration } = req.body;
+      
+      const courses = await searchCourses({
+        query,
+        provider,
+        level,
+        duration
+      });
+
+      res.json({ courses });
+
+    } catch (error) {
+      console.error("Course search error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Course search failed" 
+      });
+    }
+  });
+
+  // Course Progress Endpoints
+  app.post("/api/course-progress", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const progressData = req.body;
+      
+      const progress = await storage.createCourseProgress(userId, progressData);
+      res.json(progress);
+
+    } catch (error) {
+      console.error("Create course progress error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to create course progress" 
+      });
+    }
+  });
+
+  app.get("/api/course-progress", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const progress = await storage.getUserCourseProgress(userId);
+      res.json(progress);
+
+    } catch (error) {
+      console.error("Get course progress error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to get course progress" 
+      });
+    }
+  });
+
+  app.patch("/api/course-progress/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const progress = await storage.updateCourseProgress(id, updates);
+      res.json(progress);
+
+    } catch (error) {
+      console.error("Update course progress error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to update course progress" 
+      });
+    }
+  });
+
+  // Learning Checklist Endpoints
+  app.post("/api/learning-checklists", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const checklistData = req.body;
+      
+      const checklist = await storage.createLearningChecklist(userId, checklistData);
+      res.json(checklist);
+
+    } catch (error) {
+      console.error("Create checklist error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to create checklist" 
+      });
+    }
+  });
+
+  app.get("/api/learning-checklists", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { type } = req.query;
+      
+      const checklists = await storage.getUserChecklists(userId, type as string);
+      res.json(checklists);
+
+    } catch (error) {
+      console.error("Get checklists error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to get checklists" 
+      });
+    }
+  });
+
+  app.patch("/api/learning-checklists/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { completed } = req.body;
+      
+      const checklist = await storage.updateChecklistItem(id, completed);
+      res.json(checklist);
+
+    } catch (error) {
+      console.error("Update checklist error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to update checklist" 
+      });
+    }
+  });
+
+  // Career Plan Management Endpoints
+  app.post("/api/career-plans", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const planData = req.body;
+      
+      const plan = await storage.createCareerPlan(userId, planData);
+      res.json(plan);
+
+    } catch (error) {
+      console.error("Create career plan error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to create career plan" 
+      });
+    }
+  });
+
+  app.get("/api/career-plans", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const plans = await storage.getUserCareerPlans(userId);
+      res.json(plans);
+
+    } catch (error) {
+      console.error("Get career plans error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to get career plans" 
+      });
+    }
+  });
+
+  app.delete("/api/career-plans/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteCareerPlan(id);
+      res.json({ success: true });
+
+    } catch (error) {
+      console.error("Delete career plan error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to delete career plan" 
+      });
+    }
+  });
+
+  // Plan History Endpoints
+  app.get("/api/plan-history", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const history = await storage.getPlanHistory(userId);
+      res.json(history);
+
+    } catch (error) {
+      console.error("Get plan history error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to get plan history" 
+      });
+    }
+  });
+
+  // Resume Builder Endpoints
+  app.post("/api/resume-drafts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const draftData = req.body;
+      
+      const draft = await storage.createResumeDraft(userId, draftData);
+      res.json(draft);
+
+    } catch (error) {
+      console.error("Create resume draft error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to create resume draft" 
+      });
+    }
+  });
+
+  app.get("/api/resume-drafts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const drafts = await storage.getUserResumeDrafts(userId);
+      res.json(drafts);
+
+    } catch (error) {
+      console.error("Get resume drafts error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to get resume drafts" 
+      });
+    }
+  });
+
+  app.patch("/api/resume-drafts/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const draft = await storage.updateResumeDraft(id, updates);
+      res.json(draft);
+
+    } catch (error) {
+      console.error("Update resume draft error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to update resume draft" 
+      });
+    }
+  });
+
+  app.delete("/api/resume-drafts/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteResumeDraft(id);
+      res.json({ success: true });
+
+    } catch (error) {
+      console.error("Delete resume draft error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to delete resume draft" 
       });
     }
   });
