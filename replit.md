@@ -6,7 +6,7 @@ This is a full-stack Resume Analyzer and Career Coach web application built with
 
 The system follows a structured pipeline: upload/parse resume → analyze against job requirements → provide AI coaching → generate career roadmap → create personalized learning plan → export comprehensive reports.
 
-**NEW: Personalized Learning Plans** - The app now generates AI-powered learning plans inspired by Coursefy.ai methodology, providing custom curriculum with course recommendations, skill gap analysis, and progress tracking.
+**NEW: Personalized Learning Plans** - The app now generates AI-powered learning plans inspired by Coursefy.ai methodology, providing custom curriculum with course recommendations, skill gap analysis, and progress tracking. Successfully tested end-to-end with real resume data, generating comprehensive career development plans with curated resources and interactive progress tracking.
 
 ## User Preferences
 
