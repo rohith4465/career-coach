@@ -1,21 +1,20 @@
-import { type Resume, type InsertResume, type Session, type InsertSession, type ResumeSnapshot, type AnalysisResult, type CoachingSuggestions, type CareerPlan } from "@shared/schema";
-import type { 
-  User, 
-  UpsertUser, 
-  CareerPlan as EnhancedCareerPlan, 
-  InsertCareerPlan,
-  CourseProgress,
-  InsertCourseProgress,
-  LearningChecklist,
-  InsertLearningChecklist,
-  PlanHistory,
-  InsertPlanHistory,
-  ResumeBuilderDraft,
-  InsertResumeBuilderDraft
-} from "@shared/course-schema";
+import { 
+  type Resume, 
+  type InsertResume, 
+  type Session, 
+  type InsertSession, 
+  type ResumeSnapshot, 
+  type AnalysisResult, 
+  type CoachingSuggestions, 
+  type CareerPlan,
+  type User,
+  type UpsertUser,
+  resumeTable,
+  sessionTable,
+  users
+} from "@shared/schema";
 import { db } from "./db";
-import { users, careerPlans, courseProgress, learningChecklists, planHistory, resumeBuilderDrafts } from "@shared/course-schema";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -39,40 +38,10 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   
-  // Enhanced career plan operations
-  createCareerPlan(userId: string, plan: InsertCareerPlan): Promise<EnhancedCareerPlan>;
-  getCareerPlan(id: string): Promise<EnhancedCareerPlan | undefined>;
-  getUserCareerPlans(userId: string): Promise<EnhancedCareerPlan[]>;
-  updateCareerPlan(id: string, plan: Partial<InsertCareerPlan>): Promise<EnhancedCareerPlan>;
-  deleteCareerPlan(id: string): Promise<void>;
-  
-  // Course progress operations
-  createCourseProgress(userId: string, progress: InsertCourseProgress): Promise<CourseProgress>;
-  getCourseProgress(userId: string, courseId: string): Promise<CourseProgress | undefined>;
-  updateCourseProgress(id: string, progress: Partial<InsertCourseProgress>): Promise<CourseProgress>;
-  getUserCourseProgress(userId: string): Promise<CourseProgress[]>;
-  
-  // Learning checklist operations
-  createLearningChecklist(userId: string, checklist: InsertLearningChecklist): Promise<LearningChecklist>;
-  getUserChecklists(userId: string, type?: string): Promise<LearningChecklist[]>;
-  updateChecklistItem(id: string, completed: boolean): Promise<LearningChecklist>;
-  
-  // Plan history operations
-  savePlanHistory(userId: string, planId: string, snapshot: any, plan: any, reason: string): Promise<PlanHistory>;
-  getPlanHistory(userId: string): Promise<PlanHistory[]>;
-  
-  // Resume builder operations
-  createResumeDraft(userId: string, draft: InsertResumeBuilderDraft): Promise<ResumeBuilderDraft>;
-  getUserResumeDrafts(userId: string): Promise<ResumeBuilderDraft[]>;
-  updateResumeDraft(id: string, draft: Partial<InsertResumeBuilderDraft>): Promise<ResumeBuilderDraft>;
-  deleteResumeDraft(id: string): Promise<void>;
-  
-  // Learning Plan operations
+  // Basic learning plan operations
   saveLearningPlan(resumeId: string, learningPlan: any): Promise<void>;
   getLearningPlan(resumeId: string): Promise<any | null>;
   updateLearningProgress(progress: any): Promise<any>;
-  
-  // Cleanup operations (for ephemeral mode)
   cleanupExpiredSessions(): Promise<void>;
 }
 

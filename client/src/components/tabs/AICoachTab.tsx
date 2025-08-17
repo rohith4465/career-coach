@@ -13,6 +13,7 @@ type CoachData = {
   keyword_pack: string[];
   actionSteps?: ActionStep[];
   targetRole?: string;
+  coaching?: any; // Full coaching object from API
 };
 
 type ActionStep = {
@@ -28,60 +29,56 @@ export default function AICoachTab({ data }: { data: CoachData }) {
   const [feedback, setFeedback] = useState<{ [k: number]: string }>({});
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
 
-  // Default 7-step action plan if not provided
-  const defaultActionSteps: ActionStep[] = [
-    {
-      step: 1,
-      title: "Optimize Resume Keywords",
-      description: "Integrate missing keywords and industry-specific terms to improve ATS compatibility",
-      timeframe: "1-2 days",
-      priority: "high"
-    },
-    {
-      step: 2,
-      title: "Strengthen Achievement Bullets",
-      description: "Rewrite experience bullets using action verbs and quantifiable metrics",
-      timeframe: "3-5 days",
-      priority: "high"
-    },
-    {
-      step: 3,
-      title: "Enhance Skills Section",
-      description: "Add relevant technical and soft skills that align with target role requirements",
-      timeframe: "1 day",
-      priority: "medium"
-    },
-    {
-      step: 4,
-      title: "Create Portfolio Projects",
-      description: "Build 2-3 projects that demonstrate skills mentioned in your resume",
-      timeframe: "2-4 weeks",
-      priority: "high"
-    },
-    {
-      step: 5,
-      title: "Network & Apply Strategically",
-      description: "Connect with industry professionals and apply to 5-10 targeted positions",
-      timeframe: "Ongoing",
-      priority: "medium"
-    },
-    {
-      step: 6,
-      title: "Prepare Interview Materials",
-      description: "Practice common interview questions and prepare STAR method examples",
-      timeframe: "1 week",
-      priority: "medium"
-    },
-    {
-      step: 7,
-      title: "Monitor & Iterate",
-      description: "Track application responses and continuously refine your approach",
-      timeframe: "Ongoing",
-      priority: "low"
-    }
-  ];
+  // Extract dynamic action steps from the coaching data
+  const parseActionSteps = (coaching: any): ActionStep[] => {
+    if (!coaching) return [];
+    
+    const steps: ActionStep[] = [];
+    let stepCounter = 1;
 
-  const actionSteps = data.actionSteps || defaultActionSteps;
+    // Parse immediate improvements
+    if (coaching.immediate_improvements?.length > 0) {
+      coaching.immediate_improvements.forEach((improvement: string, index: number) => {
+        steps.push({
+          step: stepCounter++,
+          title: `Immediate Improvement ${index + 1}`,
+          description: improvement,
+          timeframe: "1-3 days",
+          priority: "high"
+        });
+      });
+    }
+
+    // Parse role-specific tips
+    if (coaching.role_specific_tips?.length > 0) {
+      coaching.role_specific_tips.forEach((tip: string, index: number) => {
+        steps.push({
+          step: stepCounter++,
+          title: `Role-Specific Enhancement ${index + 1}`,
+          description: tip,
+          timeframe: "1 week",
+          priority: "medium"
+        });
+      });
+    }
+
+    // Parse bullet rewrites
+    if (coaching.bullet_rewrites?.length > 0) {
+      coaching.bullet_rewrites.forEach((rewrite: any, index: number) => {
+        steps.push({
+          step: stepCounter++,
+          title: `Bullet Point Rewrite ${index + 1}`,
+          description: `Original: "${rewrite.old}" → Improved: "${rewrite.new}"`,
+          timeframe: "30 minutes",
+          priority: "high"
+        });
+      });
+    }
+
+    return steps;
+  };
+
+  const actionSteps = parseActionSteps((data as any).coaching || data);
 
   const copyKeywords = async () => {
     if (data.keyword_pack?.length > 0) {

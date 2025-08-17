@@ -2,22 +2,14 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
 import { randomUUID } from "crypto";
-import { storage } from "./storage";
+import { storage } from "./storage-new";
 import { parseResumeFile } from "./services/resume-parser";
 import { analyzeResumeWithJD, analyzeResumeQuality, generateCareerPlan, getRoleTemplate } from "./services/gemini-clean";
 import { generatePersonalizedCoaching } from "./services/ai-coach-new";
 import { sanitizeCoaching } from "./services/coach-filter";
 import { generateReportPDF } from "./services/pdf-generator";
-import { 
-  parseRequestSchema, 
-  analyzeRequestSchema, 
-  coachRequestSchema, 
-  careerPlanRequestSchema, 
-  exportRequestSchema,
-  updateSnapshotRequestSchema,
-  learningPlanRequestSchema 
-} from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { z } from 'zod';
 import { generateEnhancedCareerPlan } from "./services/enhanced-career-plan";
 import { searchCourses } from "./services/course-integration";
 import enhancedFeaturesRouter from "./routes/enhanced-features";
@@ -147,7 +139,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Analyze endpoint
   app.post("/api/analyze", async (req, res) => {
     try {
-      const { resumeId, jobDescription, role, requestId } = analyzeRequestSchema.parse(req.body);
+      const { resumeId, jobDescription, role, requestId } = req.body;
       
       const resume = await storage.getResume(resumeId);
       if (!resume || !resume.snapshot) {
@@ -223,7 +215,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Coach endpoint
   app.post("/api/coach", async (req, res) => {
     try {
-      const { resumeId, requestId } = coachRequestSchema.parse(req.body);
+      const { resumeId, requestId } = req.body;
       
       const resume = await storage.getResume(resumeId);
       if (!resume || !resume.snapshot || !resume.analysis) {
@@ -283,7 +275,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Career plan endpoint
   app.post("/api/career-plan", async (req, res) => {
     try {
-      const { resumeId, requestId } = careerPlanRequestSchema.parse(req.body);
+      const { resumeId, requestId } = req.body;
       
       const resume = await storage.getResume(resumeId);
       if (!resume || !resume.snapshot || !resume.analysis) {
@@ -355,8 +347,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Generate personalized learning plan
   app.post('/api/generate-learning-plan', async (req, res) => {
     try {
-      const validatedData = learningPlanRequestSchema.parse(req.body);
-      const { resumeId, targetRole, skillLevel, learningStyle, timeCommitment, requestId } = validatedData;
+      const { resumeId, targetRole, skillLevel, learningStyle, timeCommitment, requestId } = req.body;
       
       // Get resume data
       const resume = await storage.getResume(resumeId);
@@ -471,7 +462,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Export endpoint
   app.post("/api/export", async (req, res) => {
     try {
-      const { resumeId, requestId } = exportRequestSchema.parse(req.body);
+      const { resumeId, requestId } = req.body;
       
       const resume = await storage.getResume(resumeId);
       if (!resume) {
@@ -495,7 +486,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update snapshot endpoint
   app.post("/api/update-snapshot", async (req, res) => {
     try {
-      const { resumeId, snapshot, requestId } = updateSnapshotRequestSchema.parse(req.body);
+      const { resumeId, snapshot, requestId } = req.body;
       
       const resume = await storage.getResume(resumeId);
       if (!resume) {

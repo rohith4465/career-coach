@@ -5,7 +5,6 @@ import AnalysisTab from "./tabs/AnalysisTab";
 import AICoachTab from "./tabs/AICoachTab";
 import CareerPlanTab from "./tabs/CareerPlanTab";
 import JobSearchTab from "./tabs/JobSearchTab";
-import LoginHistoryDashboard from "./LoginHistoryDashboard";
 import type { UseResumeAnalyzerReturn } from "@/hooks/use-resume-analyzer";
 
 interface ResumeTabsProps {
@@ -14,7 +13,7 @@ interface ResumeTabsProps {
   setActiveTab: (tab: string) => void;
 }
 
-type TabType = "snapshot" | "analysis" | "coaching" | "career-plan" | "job-search" | "login-history";
+type TabType = "snapshot" | "analysis" | "coaching" | "career-plan" | "job-search";
 
 export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: ResumeTabsProps) {
 
@@ -24,7 +23,6 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
     { id: "coaching", label: "AI Coach", icon: "fas fa-user-tie" },
     { id: "career-plan", label: "Career Plan", icon: "fas fa-map" },
     { id: "job-search", label: "Job Search & Tracking", icon: "fas fa-search" },
-    { id: "login-history", label: "Login History", icon: "fas fa-history" },
   ] as const;
 
   return (
@@ -74,7 +72,8 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
             <AICoachTab data={{
               bullet_improvements: analyzer.coaching.role_specific_tips || [],
               action_plan: analyzer.coaching.bullet_rewrites?.map(r => `Rewrite: "${r.old}" → "${r.new}"`) || [],
-              keyword_pack: analyzer.analysis?.missing_keywords || []
+              keyword_pack: analyzer.analysis?.missing_keywords || [],
+              coaching: analyzer.coaching // Pass the entire coaching object for dynamic parsing
             }} />
           ) : (
             <div className="text-center py-12 text-gray-500">
@@ -94,7 +93,6 @@ export default function ResumeTabs({ analyzer, activeTab, setActiveTab }: Resume
         {activeTab === "job-search" && (
           <JobSearchTab analyzer={analyzer} />
         )}
-        {activeTab === "login-history" && <LoginHistoryDashboard />}
       </div>
     </div>
   );
