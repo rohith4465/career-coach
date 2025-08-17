@@ -1,0 +1,391 @@
+sare bava—promise chesina **/learning-plan/generate** skeleton ready. Idhi mana existing **resources + readiness** endpoints meeda directly work avutundi. Paste → run → immediate ga modules vastayi (YouTube/Coursera picks + checklist + quizzes + resume-sync hints).
+
+---
+
+## 1) `learning_plan.py` (FastAPI router) — *drop-in file*
+
+```python
+# backend/app/learning_plan.py
+from fastapi import APIRouter
+from pydantic import BaseModel, Field
+from typing import List, Optional, Literal, Dict
+from uuid import uuid4
+import random
+
+# Reuse catalog & scoring from resources router
+from .resources import (
+    RESOURCE_CATALOG, SuggestQuery, rank_score, pick_top
+)
+
+router = APIRouter(prefix="/learning-plan", tags=["learning-plan"])
+
+# ---------- Models ----------
+class ResumeEvidence(BaseModel):
+    skill: str
+    section: Optional[str] = None
+    line: Optional[int] = None
+    quote: Optional[str] = None
+
+class ResourcePick(BaseModel):
+    title: str
+    resId: Optional[str] = None
+    resUrl: str
+
+class ChecklistItem(BaseModel):
+    task: str
+    criteria: str
+    evidence: str
+    estHours: float
+
+class Lesson(BaseModel):
+    title: str
+    resUrl: str
+    resId: Optional[str] = None
+
+class Module(BaseModel):
+    id: str
+    title: str
+    durationHrs: float
+    difficulty: Literal["Beginner","Intermediate","Advanced"] = "Beginner"
+    isCompleted: bool = False
+    lessons: List[Lesson] = []
+    quiz: Optional[dict] = None
+    outcomes: List[str] = []
+    checklist: List[ChecklistItem] = []
+    links: List[str] = []
+
+class WeeklyPlanner(BaseModel):
+    suggestedHoursPerWeek: int = 6
+    weeks: int = 4
+
+class GenerateLPIn(BaseModel):
+    role: Optional[str] = None
+    missing_keywords: List[str] = Field(default_factory=list)
+    hours_per_week: int = 6
+    weeks: int = 4
+    difficulty_hint: Optional[Literal["Beginner","Intermediate","Advanced"]] = None
+    language_pref: str = "en"
+    free_first: bool = True
+    max_youtube_per_module: int = 3
+    max_coursera_per_module: int = 1
+    resume_evidence: List[ResumeEvidence] = Field(default_factory=list)
+    demo_mode: bool = False
+    variant_seed: Optional[str] = None
+
+class GenerateLPOut(BaseModel):
+    modules: List[Module]
+    weeklyPlanner: WeeklyPlanner
+    resumeSyncHints: List[str] = []
+    emptyStateHint: Optional[str] = None
+
+# ---------- Helpers ----------
+CORE_BUCKETS = {
+    "sql": ["sql","join","joins","group by","group-by","where","aggregate","analytics"],
+    "backend": ["api","rest","django","fastapi","node","express","microservice","auth","jwt","scalability","systems"],
+    "ds_ml": ["ml","machine learning","supervised","unsupervised","sklearn","pandas","numpy","regression","classification"],
+    "product": ["prd","user stories","agile","scrum","backlog","roadmap","stakeholder","kpi"],
+    "frontend": ["react","next","html","css","javascript","typescript","ui","ux"],
+}
+
+DEFAULT_LINKS = {
+    "sql": ["https://mode.com/sql-tutorial","https://sqlzoo.net/"],
+    "backend": ["https://developer.mozilla.org/en-US/docs/Learn/Server-side"],
+    "ds_ml": ["https://scikit-learn.org/stable/"],
+    "product": ["https://productschool.com/blog","https://www.scrum.org/"],
+    "frontend": ["https://react.dev/learn","https://developer.mozilla.org/en-US/docs/Learn/HTML"],
+}
+
+def bucket_for(keyword: str) -> str:
+    k = keyword.lower()
+    for bucket, keys in CORE_BUCKETS.items():
+        if any(t in k for t in keys):
+            return bucket
+    return "misc"
+
+def chunk_keywords(missing: List[str]) -> Dict[str, List[str]]:
+    buckets: Dict[str, List[str]] = {}
+    for kw in missing:
+        b = bucket_for(kw)
+        buckets.setdefault(b, []).append(kw)
+    return buckets
+
+def pick_resources(role: Optional[str], tags: List[str], lang: str, free_first: bool,
+                   max_yt: int, max_coursera: int):
+    q = SuggestQuery(
+        role=role, missing=tags, free_first=free_first,
+        language_pref=lang, max_youtube_per_module=max_yt,
+        max_coursera_per_module=max_coursera
+    )
+    ranked = sorted(RESOURCE_CATALOG, key=lambda r: rank_score(r, q), reverse=True)
+    picks = pick_top(ranked, q)
+    lessons = []
+    for p in picks:
+        lessons.append(Lesson(title=p["title"], resUrl=p["url"], resId=p["id"]))
+    return lessons
+
+def default_quiz_size(difficulty: Optional[str]) -> int:
+    return 5 if difficulty in (None,"Beginner") else (6 if difficulty=="Intermediate" else 8)
+
+def make_checklist(bucket: str) -> List[ChecklistItem]:
+    if bucket == "sql":
+        return [
+            ChecklistItem(task="Solve 20 SQL questions",
+                          criteria="≥16/20 correct on quiz",
+                          evidence="Screenshot or CSV of results", estHours=2),
+            ChecklistItem(task="Write analysis with 3 queries",
+                          criteria="400-word write-up with insights",
+                          evidence="Google Doc link", estHours=1.5)
+        ]
+    if bucket == "backend":
+        return [
+            ChecklistItem(task="Build REST API with 3 endpoints",
+                          criteria="CRUD works; returns JSON; 5 tests pass",
+                          evidence="GitHub repo + Postman collection", estHours=3),
+            ChecklistItem(task="Add auth & validation",
+                          criteria="JWT + schema validation enabled",
+                          evidence="README section with steps", estHours=2)
+        ]
+    if bucket == "ds_ml":
+        return [
+            ChecklistItem(task="Train simple classifier",
+                          criteria="Accuracy ≥80% on validation set",
+                          evidence="Notebook + screenshot", estHours=3),
+            ChecklistItem(task="Explain model metrics",
+                          criteria="Precision/Recall/F1 reported",
+                          evidence="Markdown report", estHours=1.5)
+        ]
+    if bucket == "product":
+        return [
+            ChecklistItem(task="Write PRD for feature",
+                          criteria="One-pager PRD (≥600 words)",
+                          evidence="Google Doc link", estHours=2),
+            ChecklistItem(task="Create user stories",
+                          criteria="≥5 stories with acceptance criteria",
+                          evidence="Backlog screenshot or doc", estHours=1.5)
+        ]
+    if bucket == "frontend":
+        return [
+            ChecklistItem(task="Build responsive component",
+                          criteria="Mobile/desktop pass manual checks",
+                          evidence="Codesandbox or repo", estHours=2),
+            ChecklistItem(task="Wire API call",
+                          criteria="Fetch + render + error state present",
+                          evidence="Video/gif demo", estHours=1)
+        ]
+    return [
+        ChecklistItem(task="Quantify 3 bullets with numbers",
+                      criteria="Add KPI/volume/time saved to 3 bullets",
+                      evidence="Updated resume PDF", estHours=1),
+        ChecklistItem(task="Fix readability issues",
+                      criteria="No passive voice in top 5 bullets",
+                      evidence="Diff screenshot", estHours=0.5)
+    ]
+
+def difficulty_from_hint_or_bucket(hint: Optional[str], bucket: str) -> str:
+    if hint: return hint
+    if bucket in ("sql","frontend"): return "Beginner"
+    if bucket in ("backend","product"): return "Intermediate"
+    if bucket == "ds_ml": return "Intermediate"
+    return "Beginner"
+
+def auto_complete_from_evidence(module_outcomes: List[str], evidence: List[ResumeEvidence]) -> bool:
+    text = " ".join([(e.skill or "") + " " + (e.quote or "") for e in evidence]).lower()
+    return any(outcome.lower() in text for outcome in module_outcomes)
+
+# ---------- Endpoints ----------
+@router.post("/generate", response_model=GenerateLPOut)
+def generate_learning_plan(payload: GenerateLPIn):
+    rnd = random.Random(payload.variant_seed or "default")
+    buckets = chunk_keywords(payload.missing_keywords) if payload.missing_keywords else {}
+
+    modules: List[Module] = []
+    resume_sync_hints: List[str] = []
+
+    if not buckets:
+        # Fallback starter module when nothing provided
+        m = Module(
+            id=f"mod-starter-{uuid4().hex[:6]}",
+            title="Interview Prep & Resume Metrics",
+            durationHrs=3.0,
+            difficulty=payload.difficulty_hint or "Beginner",
+            lessons=pick_resources(payload.role, ["metrics","resume","interview"], payload.language_pref,
+                                   payload.free_first, payload.max_youtube_per_module, payload.max_coursera_per_module),
+            quiz={"questions": default_quiz_size(payload.difficulty_hint), "passScore": 70},
+            outcomes=["Quantified bullets","STAR answers","ATS-safe formatting"],
+            checklist=make_checklist("misc"),
+            links=["https://www.themuse.com/advice/star-interview-method","https://cult.honeypot.io/reads/ats-resume/"]
+        )
+        modules.append(m)
+    else:
+        # Build one module per bucket (cap at 5)
+        for bucket, tags in list(buckets.items())[:5]:
+            title_map = {
+                "sql":"SQL Basics & Analytics",
+                "backend":"Backend APIs & Auth",
+                "ds_ml":"ML Foundations",
+                "product":"Agile, PRD & User Stories",
+                "frontend":"Frontend UI Essentials",
+                "misc":"Core Job Readiness"
+            }
+            outcomes_map = {
+                "sql":["SELECT/JOIN/WHERE","Aggregate functions"],
+                "backend":["REST endpoints","Auth & validation"],
+                "ds_ml":["Train/evaluate model","Explain metrics"],
+                "product":["Write PRD","Create user stories"],
+                "frontend":["Responsive UI","API integration"],
+                "misc":["Quantified bullets","Clear readability"]
+            }
+            lessons = pick_resources(
+                payload.role, tags, payload.language_pref, payload.free_first,
+                payload.max_youtube_per_module, payload.max_coursera_per_module
+            )
+            difficulty = difficulty_from_hint_or_bucket(payload.difficulty_hint, bucket)
+            outcomes = outcomes_map.get(bucket, outcomes_map["misc"])
+            m = Module(
+                id=f"mod-{bucket}-{uuid4().hex[:6]}",
+                title=title_map.get(bucket, title_map["misc"]),
+                durationHrs= max(3.0, round(rnd.uniform(4.0, 8.0),1)),
+                difficulty=difficulty,
+                lessons=lessons,
+                quiz={"questions": default_quiz_size(difficulty), "passScore": 70},
+                outcomes=outcomes,
+                checklist=make_checklist(bucket),
+                links=DEFAULT_LINKS.get(bucket, [])
+            )
+            # auto-complete if evidence already shows outcomes
+            if auto_complete_from_evidence(m.outcomes, payload.resume_evidence):
+                m.isCompleted = True
+                resume_sync_hints.append(
+                    f"Detected prior work for '{m.title}'. Marked complete — review & confirm."
+                )
+            modules.append(m)
+
+    # Cap modules to a sane number (max 6)
+    modules = modules[:6]
+
+    return GenerateLPOut(
+        modules=modules,
+        weeklyPlanner=WeeklyPlanner(
+            suggestedHoursPerWeek=payload.hours_per_week,
+            weeks=payload.weeks
+        ),
+        resumeSyncHints=resume_sync_hints,
+        emptyStateHint="If modules=[], call /learning-plan/generate after /career-plan"
+    )
+```
+
+---
+
+## 2) `main.py` lo include cheyyi
+
+```python
+# backend/app/main.py
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from .resources import router as resources_router
+from .learning_plan import router as learning_plan_router
+
+app = FastAPI()
+app.add_middleware(
+    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+)
+
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+app.include_router(resources_router)
+app.include_router(learning_plan_router)
+```
+
+Run:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+---
+
+## 3) Sample request (POST `/learning-plan/generate`)
+
+```json
+{
+  "role": "Backend SWE",
+  "missing_keywords": ["REST API", "auth", "SQL joins", "scalability", "metrics"],
+  "hours_per_week": 6,
+  "weeks": 4,
+  "difficulty_hint": "Intermediate",
+  "language_pref": "en",
+  "free_first": true,
+  "resume_evidence": [
+    {"skill":"SQL","section":"experience","line":14,"quote":"wrote SELECT and GROUP BY queries"}
+  ],
+  "demo_mode": false,
+  "variant_seed": "demo1"
+}
+```
+
+**Response (shape):**
+
+```json
+{
+  "modules": [
+    {
+      "id": "mod-backend-1a2b3c",
+      "title": "Backend APIs & Auth",
+      "durationHrs": 6.4,
+      "difficulty": "Intermediate",
+      "isCompleted": false,
+      "lessons": [
+        {"title":"System Design Primer Quickstart","resUrl":"...","resId":"yt-system-design-primer"},
+        {"title":"SQL Full Course (Hands-on)","resUrl":"...","resId":"yt-fcc-sql-bootcamp"}
+      ],
+      "quiz": {"questions": 6, "passScore": 70},
+      "outcomes": ["REST endpoints","Auth & validation"],
+      "checklist": [
+        {"task":"Build REST API with 3 endpoints","criteria":"CRUD works; returns JSON; 5 tests pass","evidence":"GitHub repo + Postman collection","estHours":3.0},
+        {"task":"Add auth & validation","criteria":"JWT + schema validation enabled","evidence":"README section with steps","estHours":2.0}
+      ],
+      "links": ["https://developer.mozilla.org/en-US/docs/Learn/Server-side"]
+    },
+    ...
+  ],
+  "weeklyPlanner": {"suggestedHoursPerWeek":6,"weeks":4},
+  "resumeSyncHints": ["Detected prior work for 'SQL Basics & Analytics'. Marked complete — review & confirm."],
+  "emptyStateHint":"If modules=[], call /learning-plan/generate after /career-plan"
+}
+```
+
+---
+
+## 4) Frontend null-safe usage (example)
+
+```js
+async function genPlan(body){
+  const res = await fetch(`${API}/learning-plan/generate`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  const mods = (data.modules || []);
+  // SAFE: never map/filter on undefined
+  renderModules(mods);
+  renderPlanner(data.weeklyPlanner);
+  showHints(data.resumeSyncHints || []);
+}
+```
+
+---
+
+## 5) Prompt add-on (already fits your A→Z prompt)
+
+> When mode=learning\_plan:
+>
+> * Group missing keywords into practical modules (SQL, Backend, DS/ML, Product, Frontend, Misc).
+> * For each module, include: lessons (YouTube/Coursera from /resources/suggest), outcomes, quiz (5–8 Q, pass ≥70), 2+ measurable checklist items with evidence.
+> * If resume evidence indicates an outcome is already done, set isCompleted=true and add a resumeSyncHints note.
+> * Respect difficulty\_hint and hours/weeks; cap modules ≤6.
+
+---
+
+**Done, bava.** Ee module generator + earlier resources/readiness tho, “YouTube/Coursera links, checklist, ‘ippati varaku enta ready’” anni pipeline complete. Next adugute nenu **/report\_markdown** export endpoint kuda drop chestha.

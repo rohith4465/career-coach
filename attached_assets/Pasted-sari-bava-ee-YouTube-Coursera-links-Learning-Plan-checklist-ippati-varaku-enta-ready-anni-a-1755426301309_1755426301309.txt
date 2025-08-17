@@ -1,0 +1,215 @@
+sari bava—ee “YouTube/Coursera links, Learning Plan checklist, ‘ippati varaku enta ready?’” anni **auto-generate** cheyyadaniki exact plan + prompt add-ons ikkada. Short ga, straight ga.
+
+---
+
+## 1) Resources (YouTube/Coursera)—aithe ela pick cheyyali?
+
+**Strategy:** curated catalog + smart selector.
+
+**A) Curated catalog (whitelist)**
+`resources_catalog.json` (hand-picked, update-able):
+
+```json
+[
+  {
+    "id": "yt-fcc-sql-bootcamp",
+    "title": "SQL Full Course",
+    "type": "youtube",
+    "provider": "freeCodeCamp",
+    "url": "https://youtube.com/...",
+    "hours": 4.5,
+    "level": "Beginner",
+    "tags": ["core","sql","databases"],
+    "roles": ["Data Analyst","Backend SWE","Fullstack SWE"],
+    "lang": "en",
+    "year": 2023,
+    "free": true,
+    "rating_hint": 4.7
+  },
+  {
+    "id": "coursera-ng-ml",
+    "title": "Machine Learning",
+    "type": "coursera",
+    "provider": "Stanford (Andrew Ng)",
+    "url": "https://coursera.org/...",
+    "hours": 60,
+    "level": "Intermediate",
+    "tags": ["methods","ml"],
+    "roles": ["ML Engineer","Data Scientist"],
+    "lang": "en",
+    "year": 2024,
+    "free": true,
+    "free_mode": "audit"
+  }
+]
+```
+
+**B) Selector rule (rank score):**
+
+```
+score = 0.35*tag_overlap
+      + 0.20*role_match
+      + 0.15*recency_norm
+      + 0.15*hours_fit    (short if Beginner; longer if Advanced)
+      + 0.10*provider_trust
+      + 0.05*language_match
+```
+
+* `tag_overlap`: missingKeywords ∩ resource.tags / resource.tags
+* `provider_trust`: (freeCodeCamp, CS50, Google, Meta, Stanford, Duke, Datacamp\*, Coursera verified) > random channels
+* Prefer **free/audit** first; de-dupe by topic; max 3 YouTube + 1 Coursera per module.
+
+**C) UI niceties**
+
+* Each resource ki **“Swap”** button (auto-rerank next best).
+* “Free only” toggle.
+
+---
+
+## 2) Learning Plan checklist—ela build cheyyali?
+
+**Rule:** task = outcome-linked + measurable.
+
+**Checklist item format**
+
+```
+{ task: "Write PRD for feature X",
+  criteria: "One-pager PRD (≥600 words) uploaded",
+  evidence: "PDF link or Google Doc",
+  estHours: 2 }
+```
+
+**Per module generate:**
+
+* 1 reading (YouTube)
+* 1 course (Coursera audit, optional)
+* 1 hands-on task (artifact needed)
+* 1 mini quiz (5 Q, pass ≥70%)
+
+---
+
+## 3) “Ippati varaku enta ready?” — readiness score (resume-based)
+
+JD unte: **Role Fit** ni bite-size ga “Readiness” ga show cheyyi. JD lenidante inferred role.
+
+**Compute:**
+
+* `Core coverage` = % of core keywords present
+* `Tools coverage` = % of tools present
+* `NumbersPct` & `ActionVerbsPct`
+* `Relevance` (summary/experience overlap with role duties)
+
+```
+readiness = round(0.45*core + 0.20*tools + 0.20*relevance + 0.15*(numbersPct/100))
+tiers:
+  <40  = Not Ready
+  40-59 = Getting Ready
+  60-79 = Job-Ready
+  80+   = Strong
+```
+
+**Auto-mark completions?**
+
+* If resume evidence contains module outcomes (e.g., “wrote PRD”, “built REST API”), mark that module **Completed (auto-inferred)** and show **Confirm** dialog (user can uncheck).
+
+---
+
+## 4) Inputs nothing unte? (No JD, No role, thin resume)
+
+* **Role inference**: pick top 3 roles by keyword cluster (SWE / Data Analyst / PM). Show chips → user chooses; default = highest confidence.
+* **Resources**: base on **missing core** of that inferred role.
+* **Plan**: start 0% complete; show “Seeded demo” option (sample resume/JD) for feel-good preview.
+
+---
+
+## 5) Prompt add-ons (plug into your A→Z prompt)
+
+**Extend INPUT:**
+
+```json
+"resource_policy": {
+  "free_first": true,
+  "max_youtube_per_module": 3,
+  "max_coursera_per_module": 1,
+  "allowed_providers": ["freeCodeCamp","CS50","Google","Stanford","Meta","Microsoft","Coursera"],
+  "language_pref": "en"
+},
+"resource_catalog": [ /* optional inline subset for demo_mode */ ]
+```
+
+**Extend OUTPUT (learning\_plan):**
+
+```json
+{
+  "modules":[
+    {
+      "id":"mod-sql-basics",
+      "title":"SQL Basics",
+      "durationHrs":6,
+      "difficulty":"Beginner",
+      "isCompleted": false,
+      "lessons":[
+        {"title":"SQL Full Course","resId":"yt-fcc-sql-bootcamp","resUrl":"https://youtube.com/..."},
+        {"title":"Practice: SELECT/JOIN","resId":null,"resUrl":"https://sqlzoo.net/..."}
+      ],
+      "quiz":{"questions":5,"passScore":70},
+      "outcomes":["SELECT/JOIN/WHERE","Aggregate functions"],
+      "checklist":[
+        {"task":"Solve 20 SQL questions","criteria":"≥16/20 correct on quiz","evidence":"screenshot or CSV","estHours":2},
+        {"task":"Case study write-up","criteria":"400-word analysis with 3 queries","evidence":"Google Doc","estHours":1.5}
+      ],
+      "links":["https://mode.com/sql-tutorial","https://sqliteonline.com/"]
+    }
+  ],
+  "weeklyPlanner":{"suggestedHoursPerWeek":6,"weeks":4},
+  "resumeSyncHints": ["Add 'JOIN, GROUP BY' under Skills after Module 1"]
+}
+```
+
+**Extend OUTPUT (snapshot) with readiness:**
+
+```json
+"data": {
+  "atsScore": 68,
+  "roleFit": 61,
+  "readiness": {"score": 58, "tier": "Getting Ready"},
+  ...
+}
+```
+
+**Extend MODE: analysis (evidence pointers for auto-completion)**
+
+```json
+"skillMatrix":[
+  {"skill":"REST API","evidence":"experience:12 'Built REST endpoints...'", "strength":4, "mapsToModuleId":"mod-backend-rest"}
+]
+```
+
+---
+
+## 6) Endpoints (quick wiring)
+
+* `GET /resources/suggest?role=X&missing=...&free_first=true`
+* `POST /learning-plan/generate` → takes `missingKeywords, role, resource_policy`
+* `PATCH /learning-plan/confirm-completions` → `{moduleId, confirmed:true}`
+* `GET /readiness` → `{readiness:{score,tier}, drivers:{core,tools,relevance,numbersPct}}`
+
+---
+
+## 7) Defaults (user eemi pettakapotey)
+
+* **JD empty** → infer role from resume; else prompt role chips (SWE, PM, DA).
+* **Resources empty** → pick from catalog by tags; never leave blank.
+* **Checklist** → always generate min 2 tasks/module with clear criteria.
+* **Progress** → start 0%; only auto-inferred completions need user confirm.
+
+---
+
+### TL;DR
+
+* Links: **catalog + selector** (free first, trusted providers).
+* Checklist: **task + measurable criteria + evidence** for every module.
+* Readiness: **resume-based score/tier**; auto-infer module completions from resume evidence.
+* Nothing provided? **Infer role → generate plan anyway**, ask for confirm.
+
+Ready aythe, nenu **`/resources/suggest` scoring code** lekka **prompt snippets** ni directly drop chestha.

@@ -175,8 +175,8 @@ export function LearningPlanTab({ resumeId }: LearningPlanTabProps) {
     );
   }
 
-  const completedModules = learningPlan.modules.filter(m => m.isCompleted).length;
-  const progressPercentage = Math.round((completedModules / learningPlan.modules.length) * 100);
+  const completedModules = learningPlan.modules?.filter(m => m.isCompleted).length || 0;
+  const progressPercentage = Math.round((completedModules / (learningPlan.modules?.length || 1)) * 100);
 
   return (
     <div className="space-y-6" data-testid="learning-plan-display">
@@ -201,19 +201,19 @@ export function LearningPlanTab({ resumeId }: LearningPlanTabProps) {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div className="text-center">
-              <div className="text-2xl font-bold text-blue-500">{learningPlan.modules.length}</div>
+              <div className="text-2xl font-bold text-blue-500">{learningPlan.modules?.length || 0}</div>
               <div className="text-sm text-muted-foreground">Modules</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-green-500">{learningPlan.totalResources}</div>
+              <div className="text-2xl font-bold text-green-500">{learningPlan.totalResources || 0}</div>
               <div className="text-sm text-muted-foreground">Resources</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-purple-500">{learningPlan.freeResourcesCount}</div>
+              <div className="text-2xl font-bold text-purple-500">{learningPlan.freeResourcesCount || 0}</div>
               <div className="text-sm text-muted-foreground">Free</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-orange-500">{learningPlan.estimatedDuration}</div>
+              <div className="text-2xl font-bold text-orange-500">{learningPlan.estimatedDuration || "N/A"}</div>
               <div className="text-sm text-muted-foreground">Duration</div>
             </div>
           </div>
@@ -221,7 +221,7 @@ export function LearningPlanTab({ resumeId }: LearningPlanTabProps) {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Progress</span>
-              <span>{completedModules}/{learningPlan.modules.length} modules</span>
+              <span>{completedModules}/{learningPlan.modules?.length || 0} modules</span>
             </div>
             <Progress value={progressPercentage} className="h-2" />
           </div>
@@ -229,7 +229,7 @@ export function LearningPlanTab({ resumeId }: LearningPlanTabProps) {
       </Card>
 
       {/* Skill Gaps */}
-      {learningPlan.skillGaps.length > 0 && (
+      {learningPlan.skillGaps?.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -239,7 +239,7 @@ export function LearningPlanTab({ resumeId }: LearningPlanTabProps) {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-2">
-              {learningPlan.skillGaps.map((skill, index) => (
+              {learningPlan.skillGaps?.map((skill, index) => (
                 <Badge key={index} variant="secondary" data-testid={`skill-gap-${index}`}>
                   {skill}
                 </Badge>

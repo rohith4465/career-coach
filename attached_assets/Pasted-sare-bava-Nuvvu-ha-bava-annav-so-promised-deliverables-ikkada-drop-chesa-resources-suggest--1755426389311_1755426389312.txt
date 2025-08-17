@@ -1,0 +1,362 @@
+sare bava. Nuvvu “ha bava” annav—so promised deliverables ikkada drop chesa: **/resources/suggest** scoring endpoint + **/readiness** endpoint + tiny frontend wiring + prompt add-on. Paste → run → work out.
+
+---
+
+## 1) `resources.py` (FastAPI router) — *drop-in file*
+
+```python
+# backend/app/resources.py
+from fastapi import APIRouter, Query
+from pydantic import BaseModel
+from typing import List, Optional, Literal
+from datetime import datetime
+
+router = APIRouter(prefix="/resources", tags=["resources"])
+
+# ---------- Catalog (editable) ----------
+# NOTE: Keep providers trusted; add/edit as needed.
+RESOURCE_CATALOG = [
+    {
+        "id": "yt-fcc-sql-bootcamp",
+        "title": "SQL Full Course (Hands-on)",
+        "type": "youtube",
+        "provider": "freeCodeCamp",
+        "url": "https://www.youtube.com/watch?v=HXV3zeQKqGY",
+        "hours": 4.5,
+        "level": "Beginner",
+        "tags": ["core","sql","databases"],
+        "roles": ["Data Analyst","Backend SWE","Fullstack SWE"],
+        "lang": "en",
+        "year": 2023,
+        "free": True,
+        "rating_hint": 4.8,
+    },
+    {
+        "id": "yt-cs50-sql",
+        "title": "CS50 SQL Essentials",
+        "type": "youtube",
+        "provider": "CS50",
+        "url": "https://www.youtube.com/watch?v=2z3A9q-3ZsQ",
+        "hours": 2.0,
+        "level": "Beginner",
+        "tags": ["core","sql","joins","group-by"],
+        "roles": ["Data Analyst","Backend SWE"],
+        "lang": "en",
+        "year": 2022,
+        "free": True,
+        "rating_hint": 4.7,
+    },
+    {
+        "id": "coursera-ng-ml",
+        "title": "Machine Learning",
+        "type": "coursera",
+        "provider": "Stanford (Andrew Ng)",
+        "url": "https://www.coursera.org/learn/machine-learning",
+        "hours": 60,
+        "level": "Intermediate",
+        "tags": ["methods","ml","supervised","unsupervised"],
+        "roles": ["ML Engineer","Data Scientist"],
+        "lang": "en",
+        "year": 2024,
+        "free": True,  # audit mode
+        "rating_hint": 4.9,
+    },
+    {
+        "id": "yt-system-design-primer",
+        "title": "System Design Primer Quickstart",
+        "type": "youtube",
+        "provider": "Gaurav Sen",
+        "url": "https://www.youtube.com/watch?v=xpDnVSmNFX0",
+        "hours": 1.2,
+        "level": "Intermediate",
+        "tags": ["systems","scalability","methods"],
+        "roles": ["Backend SWE","Fullstack SWE"],
+        "lang": "en",
+        "year": 2023,
+        "free": True,
+        "rating_hint": 4.7,
+    },
+    {
+        "id": "yt-product-prd",
+        "title": "Writing a Strong PRD (Product)",
+        "type": "youtube",
+        "provider": "Product School",
+        "url": "https://www.youtube.com/watch?v=5cLkZ3o2xvY",
+        "hours": 1.0,
+        "level": "Beginner",
+        "tags": ["core","prd","agile","user-stories"],
+        "roles": ["Product Manager"],
+        "lang": "en",
+        "year": 2024,
+        "free": True,
+        "rating_hint": 4.6,
+    },
+]
+
+TRUSTED = {"freeCodeCamp","CS50","Stanford (Andrew Ng)","Google","Meta","Microsoft","Product School"}
+
+# ---------- Models ----------
+class Resource(BaseModel):
+    id: str
+    title: str
+    type: Literal["youtube","coursera","article","tool"]
+    provider: str
+    url: str
+    hours: float
+    level: Literal["Beginner","Intermediate","Advanced"]
+    tags: List[str]
+    roles: List[str]
+    lang: str = "en"
+    year: int = datetime.now().year
+    free: bool = True
+    rating_hint: float = 4.6
+
+class SuggestQuery(BaseModel):
+    role: Optional[str] = None
+    missing: List[str] = []
+    free_first: bool = True
+    language_pref: str = "en"
+    max_youtube_per_module: int = 3
+    max_coursera_per_module: int = 1
+
+class SuggestResponse(BaseModel):
+    items: List[Resource]
+
+# ---------- Scoring helpers ----------
+def norm(v, lo, hi):
+    if hi == lo: return 0.0
+    v = max(min(v, hi), lo)
+    return (v - lo) / (hi - lo)
+
+def tag_overlap_score(missing: List[str], res_tags: List[str]) -> float:
+    if not res_tags: return 0.0
+    inter = len(set(t.lower() for t in res_tags) & set(s.lower() for s in missing))
+    return inter / len(res_tags)
+
+def role_match_score(role: Optional[str], res_roles: List[str]) -> float:
+    if not role: return 0.4  # neutral
+    return 1.0 if any(role.lower() in r.lower() or r.lower() in role.lower() for r in res_roles) else 0.0
+
+def recency_norm(year: int) -> float:
+    now = datetime.now().year
+    return norm(year, now-5, now)  # newer is better
+
+def hours_fit(level: str, hours: float) -> float:
+    # For Beginner prefer short; for Advanced accept longer
+    if level == "Beginner":
+        return 1.0 - norm(hours, 0, 10)  # shorter is better
+    if level == "Intermediate":
+        return 1.0 - abs(norm(hours, 0, 15) - 0.5) * 2  # center-ish
+    return norm(hours, 8, 60)  # advanced: longer okay
+
+def provider_trust(provider: str) -> float:
+    return 1.0 if provider in TRUSTED else 0.6
+
+def language_match(pref: str, lang: str) -> float:
+    return 1.0 if (pref.lower() == lang.lower()) else 0.8
+
+def rank_score(res: dict, q: SuggestQuery) -> float:
+    score = (
+        0.35 * tag_overlap_score(q.missing, res["tags"]) +
+        0.20 * role_match_score(q.role, res["roles"]) +
+        0.15 * recency_norm(res["year"]) +
+        0.15 * hours_fit(res["level"], res["hours"]) +
+        0.10 * provider_trust(res["provider"]) +
+        0.05 * language_match(q.language_pref, res.get("lang","en"))
+    )
+    # prefer free if requested
+    if q.free_first and res.get("free", True):
+        score += 0.05
+    return round(score, 6)
+
+def pick_top(resources: List[dict], q: SuggestQuery) -> List[dict]:
+    # de-dupe by dominant tag bucket; limit YT/Coursera counts
+    youtube_ct, coursera_ct = 0, 0
+    out = []
+    for r in resources:
+        if r["type"] == "youtube" and youtube_ct >= q.max_youtube_per_module:
+            continue
+        if r["type"] == "coursera" and coursera_ct >= q.max_coursera_per_module:
+            continue
+        out.append(r)
+        if r["type"] == "youtube": youtube_ct += 1
+        if r["type"] == "coursera": coursera_ct += 1
+        if len(out) >= (q.max_youtube_per_module + q.max_coursera_per_module):
+            break
+    return out
+
+# ---------- Endpoints ----------
+@router.get("/suggest", response_model=SuggestResponse)
+def suggest_resources(
+    role: Optional[str] = Query(None),
+    missing: Optional[str] = Query(None, description="CSV list of missing keywords"),
+    free_first: bool = Query(True),
+    language_pref: str = Query("en"),
+    max_youtube_per_module: int = Query(3),
+    max_coursera_per_module: int = Query(1),
+):
+    q = SuggestQuery(
+        role=role,
+        missing=[m.strip() for m in (missing.split(",") if missing else []) if m.strip()],
+        free_first=free_first,
+        language_pref=language_pref,
+        max_youtube_per_module=max_youtube_per_module,
+        max_coursera_per_module=max_coursera_per_module,
+    )
+    ranked = sorted(
+        RESOURCE_CATALOG,
+        key=lambda r: rank_score(r, q),
+        reverse=True
+    )
+    picked = pick_top(ranked, q)
+    return {"items": picked}
+
+# ---------- Readiness ----------
+class ReadinessIn(BaseModel):
+    core_coverage: float  # 0..100
+    tools_coverage: float # 0..100
+    relevance: float      # 0..100
+    numbers_pct: float    # 0..100
+
+class ReadinessOut(BaseModel):
+    score: int
+    tier: Literal["Not Ready","Getting Ready","Job-Ready","Strong"]
+    drivers: dict
+
+@router.post("/readiness", response_model=ReadinessOut)
+def readiness(payload: ReadinessIn):
+    r = payload
+    score = round(
+        0.45*(r.core_coverage/100.0) +
+        0.20*(r.tools_coverage/100.0) +
+        0.20*(r.relevance/100.0) +
+        0.15*(r.numbers_pct/100.0), 4
+    )
+    pct = int(round(score*100))
+    if pct < 40: tier = "Not Ready"
+    elif pct < 60: tier = "Getting Ready"
+    elif pct < 80: tier = "Job-Ready"
+    else: tier = "Strong"
+    return {
+        "score": pct,
+        "tier": tier,
+        "drivers": {
+            "core": r.core_coverage, "tools": r.tools_coverage,
+            "relevance": r.relevance, "numbersPct": r.numbers_pct
+        }
+    }
+```
+
+---
+
+## 2) `main.py` lo include cheyyi
+
+```python
+# backend/app/main.py
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from .resources import router as resources_router
+
+app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+)
+
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+app.include_router(resources_router)
+```
+
+Run:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+---
+
+## 3) Sample calls
+
+**GET suggest**
+
+```
+GET http://127.0.0.1:8000/resources/suggest?role=Data%20Analyst&missing=sql,joins,group-by,metrics&free_first=true
+```
+
+**POST readiness**
+
+```json
+POST /resources/readiness
+{
+  "core_coverage": 58,
+  "tools_coverage": 40,
+  "relevance": 62,
+  "numbers_pct": 22
+}
+```
+
+→ `{ "score": 56, "tier": "Getting Ready", "drivers": {...} }`
+
+---
+
+## 4) Frontend wiring (axios)
+
+```html
+<script>
+const API = "http://127.0.0.1:8000";
+
+async function fetchResources(role, missingCsv) {
+  const url = `${API}/resources/suggest?role=${encodeURIComponent(role)}&missing=${encodeURIComponent(missingCsv)}&free_first=true`;
+  const res = await fetch(url);
+  return res.json();
+}
+
+async function fetchReadiness(drivers) {
+  const res = await fetch(`${API}/resources/readiness`, {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(drivers)
+  });
+  return res.json();
+}
+
+// Example usage:
+(async ()=>{
+  const r = await fetchResources("Backend SWE", "systems,scalability,api,sql");
+  console.log("Resource picks:", r.items);
+
+  const readiness = await fetchReadiness({
+    core_coverage: 52, tools_coverage: 45, relevance: 60, numbers_pct: 18
+  });
+  console.log("Readiness:", readiness);
+})();
+</script>
+```
+
+---
+
+## 5) Prompt add-on (insert into your A→Z prompt → `learning_plan` mode)
+
+```
+When generating learning_plan:
+- Use the provided readiness.tier (if available) to pick difficulty.
+- For each module, pick up to 3 YouTube and 1 Coursera resource by calling the /resources/suggest endpoint (or using inline resource_catalog when demo_mode=true).
+- Always return a checklist with 2+ measurable tasks (each with criteria and evidence).
+- If resume evidence already covers a module outcome, set isCompleted=true and add a resumeSyncHints entry asking the user to confirm auto-completion.
+```
+
+---
+
+## 6) What you get out of the box
+
+* **YouTube/Coursera links**: curated + ranked by missing keywords/role.
+* **Checklist**: you’ll generate via LLM (already in your A→Z prompt) and tie to each module.
+* **“Ippati varaku enta ready?”**: `/resources/readiness` gives score + tier; show on Snapshot.
+
+---
+
+Ready bava ✅. Next cheppava? Nenu **/learning-plan/generate** skeleton kuda istha (modules build from missing keywords + picked resources).
