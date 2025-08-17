@@ -108,16 +108,59 @@ function parseStructuredData(text: string): ResumeSnapshot {
 function extractSections(text: string): Record<string, string> {
   const sections: Record<string, string> = {};
   
-  // More comprehensive section detection
-  const educationMatch = text.match(/(?:EDUCATION|Education)([\s\S]*?)(?:WORK\s+EXPERIENCE|Work\s+Experience|EXPERIENCE|Experience|TECHNICAL\s+SKILLS|Technical\s+Skills|SKILLS|Skills|PROJECT|Project|$)/i);
-  const experienceMatch = text.match(/(?:WORK\s+EXPERIENCE|Work\s+Experience|EXPERIENCE|Experience)([\s\S]*?)(?:EDUCATION|Education|TECHNICAL\s+SKILLS|Technical\s+Skills|SKILLS|Skills|PROJECT|Project|$)/i);
-  const skillsMatch = text.match(/(?:TECHNICAL\s+SKILLS|Technical\s+Skills|SKILLS|Skills)([\s\S]*?)(?:PROJECT|Project|EDUCATION|Education|EXPERIENCE|Experience|$)/i);
+  // Try enhanced section detection with aliases
+  sections.education = findSectionByAliases(text, "education") || "";
+  sections.experience = findSectionByAliases(text, "experience") || "";
+  sections.skills = findSectionByAliases(text, "skills") || "";
+  sections.projects = findSectionByAliases(text, "projects") || "";
+  sections.certifications = findSectionByAliases(text, "certifications") || "";
   
-  if (educationMatch) sections.education = educationMatch[1];
-  if (experienceMatch) sections.experience = experienceMatch[1];
-  if (skillsMatch) sections.skills = skillsMatch[1];
+  // Fallback classification for missing sections
+  if (!sections.experience) {
+    // Look for patterns that suggest experience blocks
+    const blocks = text.split(/\n\s*\n/);
+    for (const block of blocks) {
+      if (hasExperiencePatterns(block)) {
+        sections.experience = (sections.experience || "") + "\n" + block;
+      }
+    }
+  }
   
   return sections;
+}
+
+function hasExperiencePatterns(text: string): boolean {
+  const experienceIndicators = [
+    /\d{4}\s*[-–]\s*(?:\d{4}|present|current)/i, // Date ranges
+    /(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+\d{4}/i, // Month year
+    /\b(?:worked|developed|managed|led|created|implemented|designed|built)\b/i, // Action verbs
+    /\b(?:company|organization|corp|inc|ltd|pvt|technologies)\b/i // Company indicators
+  ];
+  
+  return experienceIndicators.some(pattern => pattern.test(text));
+}
+
+// Enhanced section detection with aliases and fallback classification
+const SECTION_ALIASES = {
+  "experience": ["experience", "work experience", "professional experience", "employment", "work history", "career", "professional background"],
+  "education": ["education", "academics", "academic background", "qualifications", "educational background"],
+  "skills": ["skills", "technical skills", "core competencies", "technologies", "expertise", "technical expertise"],
+  "projects": ["projects", "academic projects", "personal projects", "key projects", "notable projects"],
+  "certifications": ["certifications", "courses", "licenses", "certificates", "training"]
+};
+
+function findSectionByAliases(text: string, sectionType: keyof typeof SECTION_ALIASES): string | null {
+  const aliases = SECTION_ALIASES[sectionType];
+  
+  for (const alias of aliases) {
+    const pattern = new RegExp(`(?:^|\\n)\\s*${alias.replace(/\s+/g, '\\s+')}[:\\s]*\\n([\\s\\S]*?)(?=\\n\\s*(?:${Object.values(SECTION_ALIASES).flat().join('|').replace(/\s+/g, '\\s+')})[:\\s]*\\n|$)`, 'i');
+    const match = text.match(pattern);
+    if (match && match[1] && match[1].trim().length > 20) {
+      return match[1].trim();
+    }
+  }
+  
+  return null;
 }
 
 function extractName(text: string): string | null {
@@ -180,83 +223,171 @@ function extractEducation(text: string): Array<{ degree: string; institute: stri
   const education = [];
   const lines = text.split('\n').filter(line => line.trim().length > 0);
   
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
+  let currentEntry: any = {};
+  
+  for (const line of lines) {
+    const trimmed = line.trim();
     
-    // Look for comprehensive degree/university patterns
-    if (line.match(/(?:university|college|institute|bachelor|master|phd|doctorate|degree|bs|ms|ba|ma|b\.tech|m\.tech|gpa)/i)) {
-      const yearMatch = line.match(/\b(19|20)\d{2}(?:\s*[-−]\s*(19|20)\d{2})?\b/g);
-      const years = yearMatch ? yearMatch[0] : '';
-      
-      // Try to separate institution and degree
-      const parts = line.split('|');
-      let institute = '';
-      let degree = '';
-      
-      if (parts.length >= 2) {
-        institute = parts[0].trim();
-        degree = parts[1].trim();
-      } else {
-        // If no pipe separator, try to detect university name
-        const universityMatch = line.match(/^([^\d]*?)(?:\s*\||\s*\d{4}|GPA)/i);
-        institute = universityMatch ? universityMatch[1].trim() : line;
-        degree = line.includes('Master') ? 'Master\'s Degree' : 
-                line.includes('Bachelor') ? 'Bachelor\'s Degree' : 
-                line.includes('B.Tech') ? 'B.Tech' : 'Degree';
+    // Look for degree patterns
+    const degreePatterns = [
+      /(?:bachelor|master|phd|b\.?tech|b\.?e|m\.?tech|m\.?e|mba|llb|b\.?sc|m\.?sc|b\.?com|m\.?com|b\.?a|m\.?a)/i,
+      /(?:computer science|electrical|mechanical|civil|software|information technology|cse|ece|eee)/i
+    ];
+    
+    // Look for year patterns
+    const yearPattern = /(?:19|20)\d{2}(?:\s*[-–]\s*(?:19|20)\d{2}|present|current)?/;
+    
+    if (degreePatterns.some(pattern => pattern.test(trimmed))) {
+      if (currentEntry.degree) {
+        education.push(currentEntry);
+        currentEntry = {};
       }
-      
+      currentEntry.degree = trimmed;
+    } else if (yearPattern.test(trimmed) && !currentEntry.years) {
+      currentEntry.years = trimmed.match(yearPattern)?.[0] || "";
+    } else if (trimmed.length > 5 && !currentEntry.institute && 
+               !trimmed.match(/^[A-Z]{2,4}$/) && // Skip acronyms
+               !trimmed.match(/^\d+\.?\d*$/)) { // Skip numbers
+      currentEntry.institute = trimmed;
+    }
+  }
+  
+  if (currentEntry.degree) {
+    education.push(currentEntry);
+  }
+  
+  // Fallback: create basic entry if nothing found but text exists
+  if (education.length === 0 && text.trim().length > 0) {
+    const firstLine = lines[0]?.trim();
+    if (firstLine && firstLine.length > 5) {
       education.push({
-        degree: degree || 'Degree not specified',
-        institute: institute || 'Institution not specified',
-        years
+        degree: firstLine,
+        institute: lines[1]?.trim() || "Institution not specified",
+        years: "Years not specified"
       });
     }
   }
   
-  return education;
+  return education.map(edu => ({
+    degree: edu.degree || "Degree not specified",
+    institute: edu.institute || "Institution not specified", 
+    years: edu.years || "Years not specified"
+  }));
 }
 
 function extractExperience(text: string): Array<{ role: string; org: string; duration: string; bullets: string[] }> {
   const experience = [];
   const lines = text.split('\n').filter(line => line.trim().length > 0);
   
+  let currentExp: any = {};
+  let collectingBullets = false;
+  
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     
-    // Look for job title patterns (role @ company - location, dates)
-    if (line.match(/\b(?:scientist|engineer|researcher|developer|manager|intern|analyst)\b.*@.*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|\d{4})/i)) {
-      const yearMatch = line.match(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}(?:[-−]\w+\s+\d{4})?/g);
-      const duration = yearMatch ? yearMatch[0] : '';
-      
-      // Split role and organization
-      const atIndex = line.indexOf('@');
-      const dashIndex = line.indexOf(' - ');
-      
-      const role = atIndex > 0 ? line.substring(0, atIndex).trim() : line;
-      const orgPart = atIndex > 0 ? line.substring(atIndex + 1) : '';
-      const org = dashIndex > atIndex ? orgPart.substring(0, dashIndex - atIndex - 1).trim() : orgPart.trim();
-      
-      // Collect bullet points that follow
-      const bullets = [];
-      for (let j = i + 1; j < lines.length; j++) {
-        const bulletLine = lines[j].trim();
-        if (bulletLine.startsWith('•') || bulletLine.startsWith('-') || bulletLine.startsWith('*')) {
-          bullets.push(bulletLine.replace(/^[\s•\-\*]+/, '').trim());
-        } else if (bulletLine.match(/\b(?:scientist|engineer|researcher|developer|manager|intern|analyst)\b.*@/i) ||
-                  bulletLine.match(/^[A-Z][a-z]+.*:|^Technical\s+Skills/i)) {
-          break; // Next job or section
-        }
-      }
-      
-      if (bullets.length > 0) {
+    // Enhanced role detection patterns
+    const rolePatterns = [
+      /\b(?:software|data|research|full.?stack|backend|frontend|ml|machine.?learning|ai)\s+(?:engineer|developer|scientist|analyst)\b/i,
+      /\b(?:product|project|marketing|sales)\s+manager\b/i,
+      /\b(?:intern|trainee|associate|senior|lead|principal)\b/i,
+      /\b(?:developer|programmer|architect|designer|consultant)\b/i
+    ];
+    
+    // Date patterns for experience
+    const datePatterns = [
+      /(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+\d{4}/i,
+      /\d{4}\s*[-–]\s*(?:\d{4}|present|current)/i,
+      /(?:present|current|ongoing)/i
+    ];
+    
+    // Check if this line contains a role
+    const hasRole = rolePatterns.some(pattern => pattern.test(line));
+    const hasDate = datePatterns.some(pattern => pattern.test(line));
+    
+    if (hasRole || (hasDate && line.length > 10)) {
+      // Save previous experience if exists
+      if (currentExp.role) {
         experience.push({
-          role: role,
-          org: org,
-          duration: duration,
-          bullets: bullets
+          role: currentExp.role || "Role not specified",
+          org: currentExp.org || "Organization not specified",
+          duration: currentExp.duration || "Duration not specified",
+          bullets: currentExp.bullets || []
         });
       }
+      
+      // Start new experience entry
+      currentExp = { bullets: [] };
+      collectingBullets = true;
+      
+      // Parse the line to extract role, org, and duration
+      if (line.includes('@')) {
+        const parts = line.split('@');
+        currentExp.role = parts[0].trim();
+        const orgPart = parts[1].trim();
+        
+        // Extract org and duration from the part after @
+        const dashIndex = orgPart.indexOf(' - ');
+        if (dashIndex > 0) {
+          currentExp.org = orgPart.substring(0, dashIndex).trim();
+          currentExp.duration = orgPart.substring(dashIndex + 3).trim();
+        } else {
+          // Try to separate org and date
+          const dateMatch = orgPart.match(/(.+?)\s+((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+\d{4}.*)/i);
+          if (dateMatch) {
+            currentExp.org = dateMatch[1].trim();
+            currentExp.duration = dateMatch[2].trim();
+          } else {
+            currentExp.org = orgPart;
+          }
+        }
+      } else {
+        // Try to extract from pattern without @
+        const words = line.split(/\s+/);
+        let roleEnd = -1;
+        
+        for (let j = 0; j < words.length; j++) {
+          if (rolePatterns.some(pattern => pattern.test(words.slice(0, j + 1).join(' ')))) {
+            roleEnd = j;
+          }
+        }
+        
+        if (roleEnd >= 0) {
+          currentExp.role = words.slice(0, roleEnd + 1).join(' ');
+          const remainder = words.slice(roleEnd + 1).join(' ');
+          
+          const dateMatch = remainder.match(/(.*?)\s+((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+\d{4}.*)/i);
+          if (dateMatch) {
+            currentExp.org = dateMatch[1].trim();
+            currentExp.duration = dateMatch[2].trim();
+          } else {
+            currentExp.org = remainder;
+          }
+        } else {
+          currentExp.role = line;
+        }
+      }
+    } else if (collectingBullets && (line.startsWith('•') || line.startsWith('-') || line.startsWith('*') || 
+               (line.length > 20 && !line.match(/^[A-Z][a-z]+.*:/)) )) {
+      // This is a bullet point
+      const bullet = line.replace(/^[\s•\-\*]+/, '').trim();
+      if (bullet.length > 5) {
+        currentExp.bullets = currentExp.bullets || [];
+        currentExp.bullets.push(bullet);
+      }
+    } else if (line.match(/^(?:education|skills|projects|certifications)/i)) {
+      // Stop collecting bullets when we hit a new section
+      collectingBullets = false;
     }
+  }
+  
+  // Don't forget the last experience entry
+  if (currentExp.role) {
+    experience.push({
+      role: currentExp.role || "Role not specified",
+      org: currentExp.org || "Organization not specified", 
+      duration: currentExp.duration || "Duration not specified",
+      bullets: currentExp.bullets || []
+    });
   }
   
   return experience;

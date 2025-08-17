@@ -1,0 +1,233 @@
+got it, bava. let’s make the app smart enough to (1) detect the user’s **current role**, (2) say whether **now is a good time to switch** (with reasons), (3) show the **exact path** for a switch like **CSE → Law**, and (4) fix the **parser placing sections wrong**.
+
+here’s a tight, do-now plan you can drop in.
+
+# 1) Detect “current role” (robust, rule-based)
+
+Logic (no AI needed):
+
+* parse experience items → `[title, org, start, end, is_current]`.
+* pick the item with `is_current==true`, else the latest `end` date.
+* normalize titles (e.g., “SDE”, “Software Engineer”, “Full-stack Dev” → `Software Engineer`).
+* if no experience → infer from “Education (current)” or “Projects/Objective”.
+
+Pseudocode:
+
+```python
+def infer_current_role(exps):
+    # exps: list of {title, org, start, end, is_current}
+    if not exps: return "Student / Fresher"
+    cur = [e for e in exps if e.get("is_current")]
+    pick = cur[0] if cur else sorted(exps, key=lambda e: (e.get("end") or "9999-12-31"), reverse=True)[0]
+    return normalize_title(pick["title"])
+
+def normalize_title(t):
+    t=t.lower()
+    if any(k in t for k in ["sde","developer","software","full stack","backend","frontend"]): return "Software Engineer"
+    if any(k in t for k in ["data analyst","bi analyst","analytics"]): return "Data Analyst"
+    if any(k in t for k in ["ml","machine learning","ai engineer"]): return "ML Engineer"
+    return t.title()
+```
+
+# 2) “Should I switch now?” — readiness score
+
+Show a score + reasons so the **Career Advice** tab is never empty.
+
+Inputs:
+
+* `current_role`, `target_role`, `resume_skillset`, `jd_keywords` (optional), `time_budget_months`, `money_budget`, `portfolio_evidence_count`.
+
+Scoring (0–100):
+
+* **Transferable skills overlap** (40%): Jaccard of normalized skills vs target keywords.
+* **Credential gap** (25%): 0 if degree/license required & missing; 25 if optional/covered.
+* **Experience alignment** (20%): relevant projects/internships to target.
+* **Runway** (10%): months you can invest.
+* **Marketability quick wins** (5%): certifications or portfolio pieces already done.
+
+Decision:
+
+* `>=70` → “Good time to switch.”
+* `50–69` → “Prepare 1–3 months, then switch.”
+* `<50` → “Build base first, start with bridge roles.”
+
+# 3) CSE → LAW: what’s actually required (India)
+
+* To **practice as an advocate**, you **must** have an **LLB** (3-year after any bachelor’s, or 5-year integrated after 12th), enroll in a State Bar Council, then clear **AIBE** to practice in courts.
+* With a pure CSE degree **without LLB**, you **cannot** practice as a lawyer.
+* **Alternatives using CSE**:
+
+  * **Patent Agent** (DPIIT exam): your engineering degree qualifies you; you can draft/file patents (not appear as advocate). Great bridge role.
+  * **Legal Tech / Compliance / Contract Ops** in tech firms (many still prefer LLB; check job listings).
+  * **IPR/Contract Management PG Diploma** (6–12 months) to enter legal ops while you prep for LLB or Patent Agent.
+
+Suggested paths:
+**Path A – Full Lawyer Track**
+
+* Year 0–0.5: prepare for entrance (LSAT—India or university-specific 3-year LLB entrances).
+* Year 0.5–3.5: complete **3-year LLB** (since you already have CSE degree).
+* Post-LLB: enroll with State Bar Council → pass **AIBE** → practice. Parallel: intern in tech/IP firms.
+
+**Path B – Patent Agent First (fastest legal-ish entry)**
+
+* 3–6 months: prepare for **Patent Agent Exam** (Indian Patents Act, drafting).
+* Clear exam → work as **Patent Agent** (drafting, prosecution) using your CS background (software, AI patents).
+* Later (optional): do 3-year LLB to expand into litigation/advisory.
+
+**Path C – Legal Tech / Compliance Bridge**
+
+* 2–4 months: do **Contract Lifecycle Management + Privacy/Compliance** micro-certs.
+* Join as **Legal Ops/Contract Analyst** in a SaaS/FinTech where tech + process skills are valued.
+* Parallel: PG Diploma in IPR or 3-year LLB if you want the advocate route.
+
+# 4) What the app should show in each tab (always non-empty)
+
+## Snapshot (always present)
+
+* `current_role` (from inference)
+* `target_role` (dropdown/user)
+* `readiness_score` + label
+* 3 bullets: “Biggest strength”, “Biggest gap”, “Quickest win”
+
+Example:
+
+```json
+{
+  "headline": "Considering switch: Software Engineer → Law",
+  "current_role": "Software Engineer",
+  "target_role": "Law (LLB Route)",
+  "readiness_score": 42,
+  "summary_points": [
+    "Strong analytical & documentation skills",
+    "Mandatory LLB degree missing",
+    "Quick win: Patent Agent path uses your CS degree"
+  ]
+}
+```
+
+## Analysis
+
+* Skills overlap matrix (resume vs target).
+* Credential checklist (Required / Optional / Nice-to-have).
+* Time & cost ballpark (safe ranges).
+* Parsing status (with fix hints).
+
+Example:
+
+```json
+{
+  "skills_overlap": {
+    "transferable": ["Research", "Technical Writing", "IP awareness"],
+    "missing": ["LLB", "Legal drafting (PLEADINGS)", "Procedural law basics"]
+  },
+  "credential_requirements": [
+    {"item":"LLB (3-year)","status":"Required","gap":true},
+    {"item":"Bar Enrollment + AIBE","status":"Required after LLB","gap":true},
+    {"item":"Patent Agent Exam","status":"Optional alternative","gap":false}
+  ],
+  "time_cost": {
+    "path_a_llb":"3 years + AIBE",
+    "path_b_patent_agent":"~3–6 months exam prep",
+    "path_c_legal_ops":"2–4 months certs; job-dependent"
+  },
+  "parsing_notes": ["Education year not detected correctly — see parser fixes"]
+}
+```
+
+## AI Coach (rule-based if no AI)
+
+* 5 bullet improvements tailored to the switch.
+* Keyword pack to insert into Summary/Skills.
+* 7-step plan (resume edit actions).
+
+Example:
+
+```json
+{
+  "bullet_improvements": [
+    "Add 'IP/Patents coursework or self-study' under Skills",
+    "Show 2 bullets on documentation, compliance, audits",
+    "Quantify outcomes in bullets (e.g., 'reduced review time by 25%')",
+    "Front-load transferable skills relevant to law",
+    "Add 'Legal Tech projects' section (contracts parser, policy checker)"
+  ],
+  "missing_keywords": ["IPR", "Patent Drafting", "Contract Review", "Compliance", "Privacy"],
+  "action_plan": [
+    "Decide target path (LLB vs Patent Agent) this week",
+    "Enroll in a short IPR foundation course (online) in 2 weeks",
+    "Add a Legal-Tech mini project to GitHub (NLP contract checker) in 3 weeks",
+    "Rewrite Summary with legal-adjacent keywords",
+    "Reach out to 5 IP firms for informational interviews",
+    "If choosing Patent Agent: start past-paper practice",
+    "If choosing LLB: shortlist colleges & entrance dates"
+  ]
+}
+```
+
+## Career Plan (timeline)
+
+* Short (0–3 months), Mid (3–12), Long (12–36+), with both **LLB** and **Patent Agent** alternatives.
+
+Example:
+
+```json
+{
+  "short_term": [
+    "Pick path; build 1 legal-tech project",
+    "IPR foundation course; update resume & LinkedIn",
+    "Start Patent Agent prep OR LLB entrance prep"
+  ],
+  "medium_term": [
+    "Internship in IP/Legal Ops or join as Contract Analyst",
+    "Take Patent Agent exam OR secure LLB admission",
+    "Publish a blog post on software patents/privacy"
+  ],
+  "long_term": [
+    "If LLB: complete degree, enroll with Bar Council, pass AIBE",
+    "If Patent Agent: specialize in AI/software patent drafting",
+    "Grow into Counsel/Legal-Tech Lead/Compliance Manager"
+  ]
+}
+```
+
+# 5) Fix the parser “placement” problems (so sections land correctly)
+
+Add these three layers; they’re light but effective:
+
+**(a) Header synonyms map**
+
+```python
+SECTION_ALIASES = {
+  "experience": ["experience","work experience","professional experience","employment","work history"],
+  "education": ["education","academics","academic background","qualifications"],
+  "skills": ["skills","technical skills","core competencies"],
+  "projects": ["projects","academic projects","personal projects"],
+  "certifications": ["certifications","courses","licenses"]
+}
+```
+
+Match on lowercase + strip punctuation; pick the canonical section by majority vote.
+
+**(b) Date-aware sorting**
+
+* For experience entries, parse any `MMM YYYY` / `YYYY–YYYY` / `Present`.
+* Mark `is_current` if `Present/Current/Ongoing`.
+* Sort by end date; put “current” at top.
+
+**(c) Fallback classifier**
+
+* If headings are missing (some PDFs), classify blocks by cues:
+
+  * Presence of years & verbs → likely Experience.
+  * Degree keywords (B.Tech, B.E., BSc, GPA) → Education.
+  * comma-separated tech tokens → Skills.
+* If still ambiguous → show a tiny **“Fix Placement”** UI chip (drag/drop to correct section), then save that mapping to local storage so the same resume file name keeps the fixed mapping next time.
+
+# 6) What you’ll tell the user inside the app
+
+* If target is **Law**: “To practice as a lawyer in India you need an **LLB** (3-year after graduation) + Bar enrollment + AIBE. If you want a quicker legal pathway that uses your CSE degree, consider the **Patent Agent** exam; you can work on patents without an LLB.”
+* Button pair in Career Plan: **“Follow LLB Track”** / **“Try Patent Agent Track”** — clicking swaps the timeline & checklist instantly.
+
+---
+
+if you want, I can package this as a **single JSON contract + dummy data generator** so your four tabs render immediately without any AI/billing. just say “generate the schema + mock”, and I’ll drop it in ready to paste.

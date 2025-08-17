@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import { GoogleGenAI, Modality } from "@google/genai";
 import { type ResumeSnapshot, type AnalysisResult, type CoachingSuggestions, type CareerPlan, ROLE_TEMPLATES } from "@shared/schema";
+import { inferCurrentRole, calculateReadinessScore, getCareerPathGuidance, type ReadinessScore } from "./role-detector";
 
 // This API key is from Gemini Developer API Key, not vertex AI API Key
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
@@ -168,9 +169,20 @@ async function searchMarketData(currentRole: string, targetRole: string, skills:
 
 export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, analysis: AnalysisResult, jobDescription?: string, selectedRole?: string): Promise<CoachingSuggestions> {
   // Enhanced coaching system with real market data
+  // Intelligent role detection and readiness assessment
+  const roleDetection = inferCurrentRole(snapshot);
+  const targetRoleName = selectedRole ? selectedRole.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase()) : "Target Role";
+  const readinessScore = selectedRole ? 
+    calculateReadinessScore(snapshot, roleDetection.currentRole, targetRoleName, jobDescription) :
+    null;
+    
   console.log('🎯 Coaching Debug:', { 
     selectedRole, 
-    snapshotName: snapshot.name, 
+    snapshotName: snapshot.name,
+    detectedCurrentRole: roleDetection.currentRole,
+    roleConfidence: roleDetection.confidence,
+    readinessScore: readinessScore?.score,
+    readinessLevel: readinessScore?.level,
     hasExperience: !!snapshot.experience?.length,
     experienceCount: snapshot.experience?.length,
     technicalSkills: snapshot.skills?.technical?.length,
@@ -322,13 +334,18 @@ export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, anal
       `${name.split(' ')[0]} • ${targetRole} Specialist | Combining ${yearsExp} ${currentRole} Excellence with ${primarySkill} Innovation`
     ];
     
-    // Enhanced personalized summary with real resume insights
+    // Enhanced personalized summary with role detection insights
     const experienceYears = snapshot.experience?.length || 0;
     const topSkills = [...(snapshot.skills?.technical || []).slice(0, 3), ...(snapshot.skills?.tools || []).slice(0, 2)];
     const companies = snapshot.experience?.map(e => e.org).filter(Boolean) || [];
     const uniqueCompanies = Array.from(new Set(companies));
     
-    let summary = `**Personalized Career Analysis: ${snapshot.name}'s ${currentRole} → ${targetRole} Transition**\n\n`;
+    // Add readiness assessment to summary
+    const readinessInsight = readinessScore ? 
+      `**Transition Readiness: ${readinessScore.score}/100 (${readinessScore.level})**\n${readinessScore.reasons.slice(0, 2).join('; ')}\n\n` : 
+      "";
+    
+    let summary = `**Personalized Career Analysis: ${snapshot.name}'s ${roleDetection.currentRole} → ${targetRole} Transition**\n\n${readinessInsight}`;
     
     // Add personalized profile assessment
     summary += `**Your Background**: ${experienceYears} ${experienceYears === 1 ? 'year' : 'years'} of experience${uniqueCompanies.length > 0 ? ` at ${uniqueCompanies.slice(0, 2).join(' and ')}` : ''}. `;
