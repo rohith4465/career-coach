@@ -72,10 +72,19 @@ export default function CareerPlanTab({ resumeId, targetRole }: CareerPlanTabPro
   if (isLoadingPlan) {
     return (
       <div className="space-y-6" data-testid="career-plan-loading">
-        <div className="animate-pulse space-y-4">
-          <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-1/3"></div>
-          <div className="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
-          <div className="h-24 bg-gray-200 dark:bg-gray-700 rounded"></div>
+        <div className="text-center py-12">
+          <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Target className="w-8 h-8 text-gray-400" />
+          </div>
+          <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
+            Generating Career Plan...
+          </h3>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">
+            Creating your personalized 90-day roadmap with AI coaching
+          </p>
+          <div className="w-16 h-1 bg-gray-200 dark:bg-gray-700 mx-auto rounded-full">
+            <div className="w-8 h-1 bg-primary rounded-full animate-pulse"></div>
+          </div>
         </div>
       </div>
     );
@@ -107,7 +116,7 @@ export default function CareerPlanTab({ resumeId, targetRole }: CareerPlanTabPro
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-              Career Plan: {(careerPlan as any)?.target_role || 'Loading...'}
+              Career Plan: {(careerPlan as any)?.targetRole?.replace('-', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()) || 'Professional Development'}
             </h2>
             <p className="text-gray-600 dark:text-gray-400 mt-1">
               Personalized learning path with real-time courses and structured timelines
@@ -115,10 +124,10 @@ export default function CareerPlanTab({ resumeId, targetRole }: CareerPlanTabPro
           </div>
           <div className="text-center">
             <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-              {(careerPlan as any)?.readiness_score || 0}%
+              {(careerPlan as any)?.readinessScore || 0}%
             </div>
             <div className="text-sm text-gray-600 dark:text-gray-400">Readiness Score</div>
-            <Progress value={(careerPlan as any)?.readiness_score || 0} className="w-32 mt-2" />
+            <Progress value={(careerPlan as any)?.readinessScore || 0} className="w-32 mt-2" />
           </div>
         </div>
       </div>
@@ -133,97 +142,47 @@ export default function CareerPlanTab({ resumeId, targetRole }: CareerPlanTabPro
 
         {/* Timeline Tab */}
         <TabsContent value="timeline" className="space-y-6">
-          <div className="flex gap-2 mb-6">
-            {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((timeframe) => (
-              <Button
-                key={timeframe}
-                variant={selectedTimeframe === timeframe ? "default" : "outline"}
-                size="sm"
-                onClick={() => setSelectedTimeframe(timeframe)}
-                data-testid={`button-timeframe-${timeframe}`}
-              >
-                <Calendar className="w-4 h-4 mr-2" />
-                {timeframe.charAt(0).toUpperCase() + timeframe.slice(1)}
-              </Button>
-            ))}
-          </div>
-
-          <div className="grid gap-4">
-            {(careerPlan as any)?.timeline?.[selectedTimeframe]?.map((item: any, index: number) => (
-              <Card key={index} className="border-l-4 border-l-blue-500">
-                <CardContent className="p-4">
-                  {selectedTimeframe === 'daily' && (
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="font-semibold">{item.task}</h4>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Clock className="w-4 h-4 text-gray-500" />
-                          <span className="text-sm text-gray-600">{item.duration}</span>
-                          <Badge variant="outline" className="text-xs">{item.category}</Badge>
-                        </div>
-                      </div>
-                      <Checkbox 
-                        data-testid={`checkbox-daily-task-${index}`}
-                        onCheckedChange={(checked) => {
-                          // Handle daily task completion
-                        }}
-                      />
-                    </div>
-                  )}
+          <div className="grid gap-6">
+            {(careerPlan as any)?.roadmap && Object.entries((careerPlan as any).roadmap).map(([monthKey, monthData]: [string, any]) => (
+              <Card key={monthKey} className="border-l-4 border-l-blue-500">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Calendar className="w-5 h-5" />
+                    {monthData.title} ({monthKey.replace('month', 'Month ')})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <h4 className="font-semibold mb-2">Tasks to Complete:</h4>
+                    <ul className="space-y-2">
+                      {monthData.tasks?.map((task: string, index: number) => (
+                        <li key={index} className="flex items-start gap-2">
+                          <CheckCircle className="w-4 h-4 mt-0.5 text-gray-400" />
+                          <span className="text-sm">{task}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                   
-                  {selectedTimeframe === 'weekly' && (
-                    <div>
-                      <h4 className="font-semibold mb-2">{item.goal}</h4>
-                      <ul className="space-y-1 mb-2">
-                        {item.tasks.map((task: string, taskIndex: number) => (
-                          <li key={taskIndex} className="flex items-center gap-2">
-                            <Checkbox data-testid={`checkbox-weekly-task-${index}-${taskIndex}`} />
-                            <span className="text-sm">{task}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <Badge variant="outline">{item.timeline}</Badge>
-                    </div>
-                  )}
-                  
-                  {selectedTimeframe === 'monthly' && (
-                    <div>
-                      <h4 className="font-semibold mb-2">{item.milestone}</h4>
-                      <ul className="space-y-1 mb-2">
-                        {item.objectives.map((objective: string, objIndex: number) => (
-                          <li key={objIndex} className="flex items-center gap-2">
-                            <CheckCircle className="w-4 h-4 text-green-500" />
-                            <span className="text-sm">{objective}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <Badge variant="default">{item.deadline}</Badge>
-                    </div>
-                  )}
-                  
-                  {selectedTimeframe === 'yearly' && (
-                    <div>
-                      <h4 className="font-semibold mb-2">{item.goal}</h4>
-                      <div className="space-y-2">
-                        <div>
-                          <h5 className="text-sm font-medium text-gray-700 dark:text-gray-300">Quarterly Milestones:</h5>
-                          <ul className="ml-4 space-y-1">
-                            {item.quarters.map((quarter: string, qIndex: number) => (
-                              <li key={qIndex} className="text-sm text-gray-600 dark:text-gray-400">• {quarter}</li>
-                            ))}
-                          </ul>
+                  <div>
+                    <h4 className="font-semibold mb-2">Learning Resources:</h4>
+                    <div className="space-y-2">
+                      {monthData.resources?.map((resource: any, index: number) => (
+                        <div key={index} className="flex items-center gap-2 p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                          <Badge variant="outline">{resource.type}</Badge>
+                          <span className="text-sm font-medium">{resource.title}</span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => window.open(resource.url, '_blank')}
+                            className="ml-auto"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </Button>
                         </div>
-                        <div>
-                          <h5 className="text-sm font-medium text-gray-700 dark:text-gray-300">Expected Outcomes:</h5>
-                          <ul className="ml-4 space-y-1">
-                            {item.outcomes.map((outcome: string, oIndex: number) => (
-                              <li key={oIndex} className="text-sm text-gray-600 dark:text-gray-400">• {outcome}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
+                      ))}
                     </div>
-                  )}
+                  </div>
                 </CardContent>
               </Card>
             ))}
@@ -233,197 +192,89 @@ export default function CareerPlanTab({ resumeId, targetRole }: CareerPlanTabPro
         {/* Courses Tab */}
         <TabsContent value="courses" className="space-y-6">
           <div className="grid gap-4">
-            {(careerPlan as any)?.courses?.map((course: any, index: number) => (
-              <Card key={index} className="hover:shadow-md transition-shadow">
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <BookOpen className="w-5 h-5 text-blue-600" />
-                        <h4 className="font-semibold">{course.title}</h4>
-                        <Badge 
-                          variant={course.provider === 'youtube' ? 'destructive' : 'default'}
-                          className="text-xs"
-                        >
-                          {course.provider}
-                        </Badge>
+            {(careerPlan as any)?.roadmap && Object.entries((careerPlan as any).roadmap).map(([monthKey, monthData]: [string, any]) => (
+              monthData.resources?.map((resource: any, index: number) => (
+                <Card key={`${monthKey}-${index}`}>
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <h3 className="font-semibold">{resource.title}</h3>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="secondary">{resource.type}</Badge>
+                          <span className="text-sm text-gray-600 dark:text-gray-400">
+                            {monthData.title}
+                          </span>
+                        </div>
                       </div>
-                      
-                      <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mb-3">
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-4 h-4" />
-                          {course.duration}
-                        </span>
-                        <Badge variant="outline" className="text-xs">
-                          {course.difficulty}
-                        </Badge>
-                        <Badge 
-                          variant={course.priority === 'high' ? 'default' : 'secondary'}
-                          className="text-xs"
-                        >
-                          {course.priority} priority
-                        </Badge>
-                      </div>
-                      
-                      <div className="flex flex-wrap gap-1 mb-3">
-                        {course.skills?.slice(0, 4).map((skill: string, skillIndex: number) => (
-                          <Badge key={skillIndex} variant="secondary" className="text-xs">
-                            {skill}
-                          </Badge>
-                        ))}
-                        {course.skills?.length > 4 && (
-                          <Badge variant="secondary" className="text-xs">
-                            +{course.skills.length - 4} more
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                    
-                    <div className="flex flex-col gap-2">
                       <Button
-                        size="sm"
-                        onClick={() => window.open(course.url, '_blank')}
+                        onClick={() => window.open(resource.url, '_blank')}
                         data-testid={`button-open-course-${index}`}
                       >
                         <ExternalLink className="w-4 h-4 mr-2" />
-                        Start Course
-                      </Button>
-                      
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => completeCourse.mutate(course.title)}
-                        disabled={completeCourse.isPending}
-                        data-testid={`button-complete-course-${index}`}
-                      >
-                        <CheckCircle className="w-4 h-4 mr-2" />
-                        Mark Complete
+                        Open Course
                       </Button>
                     </div>
+                  </CardContent>
+                </Card>
+              ))
+            )).flat()}
+          </div>
+        </TabsContent>
+
+        {/* Portfolio Projects Tab */}
+        <TabsContent value="projects" className="space-y-6">
+          <div className="grid gap-4">
+            {(careerPlan as any)?.skills?.gaps?.map((skill: string, index: number) => (
+              <Card key={index}>
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-semibold">Build a {skill} Project</h3>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                        Create a portfolio project to demonstrate your {skill} skills
+                      </p>
+                    </div>
+                    <Badge variant="outline">Skill Gap</Badge>
                   </div>
                 </CardContent>
               </Card>
             ))}
           </div>
+        </TabsContent>
 
-          {/* Skills Gap Analysis */}
+        {/* Progress Tracking Tab */}
+        <TabsContent value="progress" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Skills to Develop</CardTitle>
+              <CardTitle>Skills Assessment</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-2">
-                {(careerPlan as any)?.skills_gap?.map((skill: string, index: number) => (
-                  <Badge key={index} variant="outline" className="text-sm">
-                    {skill}
-                  </Badge>
-                ))}
+            <CardContent className="space-y-4">
+              <div>
+                <h4 className="font-semibold mb-2">Current Skills:</h4>
+                <div className="flex flex-wrap gap-2">
+                  {(careerPlan as any)?.skills?.current?.map((skill: string, index: number) => (
+                    <Badge key={index} variant="default">{skill}</Badge>
+                  ))}
+                </div>
+              </div>
+              
+              <div>
+                <h4 className="font-semibold mb-2">Skills to Learn:</h4>
+                <div className="flex flex-wrap gap-2">
+                  {(careerPlan as any)?.skills?.gaps?.map((skill: string, index: number) => (
+                    <Badge key={index} variant="outline">{skill}</Badge>
+                  ))}
+                </div>
+              </div>
+              
+              <div>
+                <h4 className="font-semibold mb-2">Time to Career Ready:</h4>
+                <div className="text-lg font-medium text-blue-600 dark:text-blue-400">
+                  {(careerPlan as any)?.timeToReady || 'Calculating...'}
+                </div>
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
-
-        {/* Projects Tab */}
-        <TabsContent value="projects" className="space-y-6">
-          <div className="grid gap-4">
-            {(careerPlan as any)?.portfolio_projects?.map((project: any, index: number) => (
-              <Card key={index}>
-                <CardHeader>
-                  <CardTitle className="text-lg">{project.name}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-gray-600 dark:text-gray-400 mb-4">{project.description}</p>
-                  
-                  <div className="space-y-3">
-                    <div>
-                      <h5 className="font-medium mb-2">Required Skills:</h5>
-                      <div className="flex flex-wrap gap-1">
-                        {project.skills?.map((skill: string, skillIndex: number) => (
-                          <Badge key={skillIndex} variant="secondary" className="text-xs">
-                            {skill}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-gray-500" />
-                        <span className="text-sm text-gray-600">{project.timeline}</span>
-                      </div>
-                      
-                      <Button size="sm" variant="outline" data-testid={`button-start-project-${index}`}>
-                        Start Project
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        {/* Progress Tab */}
-        <TabsContent value="progress" className="space-y-6">
-          <div className="grid md:grid-cols-2 gap-6">
-            {/* Course Completion Progress */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Course Progress</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {(courseProgress as any)?.map((progress: any, index: number) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded">
-                      <div>
-                        <h5 className="font-medium">{progress.title}</h5>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{progress.courseType}</p>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-sm font-medium">{progress.progressPercent}%</div>
-                        <Progress value={progress.progressPercent} className="w-20 mt-1" />
-                      </div>
-                    </div>
-                  ))}
-                  {(!courseProgress || (courseProgress as any)?.length === 0) && (
-                    <p className="text-center text-gray-500 py-4">No courses started yet</p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Networking & Certifications */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Networking & Certifications</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <h5 className="font-medium mb-2">Networking Strategy:</h5>
-                  <ul className="space-y-2">
-                    {(careerPlan as any)?.networking?.map((network: any, index: number) => (
-                      <li key={index} className="flex items-center gap-2 text-sm">
-                        <Checkbox data-testid={`checkbox-networking-${index}`} />
-                        <span>{network.action} - {network.frequency}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                
-                <div>
-                  <h5 className="font-medium mb-2">Recommended Certifications:</h5>
-                  <ul className="space-y-2">
-                    {(careerPlan as any)?.certifications?.map((cert: any, index: number) => (
-                      <li key={index} className="p-2 bg-gray-50 dark:bg-gray-800 rounded text-sm">
-                        <div className="font-medium">{cert.name}</div>
-                        <div className="text-gray-600 dark:text-gray-400">{cert.provider} • {cert.timeline}</div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
         </TabsContent>
       </Tabs>
     </div>
