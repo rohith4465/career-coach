@@ -180,13 +180,13 @@ export default function SnapshotTab({ analyzer }: SnapshotTabProps) {
       </div>
 
       {/* Warnings */}
-      {snapshot.warnings.length > 0 && (
+      {snapshot && snapshot.warnings.length > 0 && (
         <div>
           <h3 className="text-lg font-semibold text-gray-900 mb-4" data-testid="heading-warnings">Warnings</h3>
           <Card className="border-orange-200 bg-orange-50">
             <CardContent className="p-4">
               <div className="space-y-2">
-                {snapshot.warnings.map((warning, index) => (
+                {snapshot?.warnings.map((warning, index) => (
                   <div key={index} className="flex items-center text-sm text-orange-700" data-testid={`warning-${index}`}>
                     <i className="fas fa-exclamation-triangle mr-2"></i>
                     {warning}

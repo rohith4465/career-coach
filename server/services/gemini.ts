@@ -168,9 +168,18 @@ async function searchMarketData(currentRole: string, targetRole: string, skills:
 
 export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, analysis: AnalysisResult, jobDescription?: string, selectedRole?: string): Promise<CoachingSuggestions> {
   // Enhanced coaching system with real market data
-  console.log('🎯 Coaching Debug:', { selectedRole, snapshotName: snapshot.name, hasExperience: !!snapshot.experience?.length });
+  console.log('🎯 Coaching Debug:', { 
+    selectedRole, 
+    snapshotName: snapshot.name, 
+    hasExperience: !!snapshot.experience?.length,
+    experienceCount: snapshot.experience?.length,
+    technicalSkills: snapshot.skills?.technical?.length,
+    hasEducation: !!snapshot.education?.length
+  });
+  
   try {
-    const resumeText = `${snapshot.name} ${snapshot.email} ${snapshot.experience?.map(e => e.bullets?.join(' ')).join(' ')} ${snapshot.skills?.technical?.join(' ')} ${snapshot.skills?.soft?.join(' ')} ${snapshot.skills?.tools?.join(' ')}`.toLowerCase();
+    // Extract comprehensive resume data for personalization
+    const resumeText = `${snapshot.name} ${snapshot.email} ${snapshot.experience?.map(e => `${e.role} ${e.org} ${e.bullets?.join(' ')}`).join(' ')} ${snapshot.skills?.technical?.join(' ')} ${snapshot.skills?.soft?.join(' ')} ${snapshot.skills?.tools?.join(' ')} ${snapshot.education?.map(e => `${e.degree} ${e.institute}`).join(' ')}`.toLowerCase();
     
     // Determine current and target roles
     const currentRole = snapshot.experience?.[0]?.role || "Professional";
@@ -295,43 +304,56 @@ export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, anal
     const transitionDifficulty = matchScore >= 70 ? 'smooth' : matchScore >= 50 ? 'moderate' : 'challenging';
     roleSpecificTips.push(`⏰ **Reality Check**: ${currentRole} to ${targetRole} transitions are typically ${transitionDifficulty}. Market data shows ${matchScore >= 70 ? '2-4 months' : matchScore >= 50 ? '4-8 months' : '6-12 months'} average timeline`);
     
-    // Generate data-driven headline suggestions
+    // Generate personalized, data-driven headline suggestions
     const name = snapshot.name || 'Professional';
     const primarySkill = snapshot.skills?.technical?.[0] || snapshot.skills?.soft?.[0] || 'Professional';
+    const topCompany = snapshot.experience?.[0]?.org || 'Leading Company';
     const yearsExp = snapshot.experience?.length ? `${snapshot.experience.length}+ years` : 'Experienced';
+    const education = snapshot.education?.[0]?.degree || '';
     
-    // Calculate transition readiness
-    const readinessLevel = matchScore >= 70 ? 'Ready' : matchScore >= 50 ? 'Transitioning' : 'Aspiring';
+    // Calculate transition readiness with more nuanced assessment
+    const readinessLevel = matchScore >= 80 ? 'Interview-Ready' : matchScore >= 65 ? 'Transitioning' : matchScore >= 50 ? 'Developing' : 'Aspiring';
     
+    // Create personalized headlines using actual resume data
     const headlineSuggestions = [
-      `${readinessLevel} ${targetRole} | ${yearsExp} ${currentRole} → Proven Track Record of ${analysis.strengths?.[0] || 'Success'}`,
-      `${targetRole} Candidate | ${primarySkill} Expert with ${yearsExp} Experience in ${currentRole} Role`,
-      `Transitioning to ${targetRole} | ${yearsExp} of ${currentRole} Excellence + Strong ${primarySkill} Foundation`,
+      `${readinessLevel} ${targetRole} | ${yearsExp} ${currentRole} at ${topCompany} → Proven ${analysis.strengths?.[0] || 'Success'} Record`,
+      `${targetRole} Professional | ${primarySkill} Expert | ${yearsExp} Experience + ${education ? education + ' Graduate' : 'Strong Educational Background'}`,
+      `${currentRole} → ${targetRole} Transition | ${topCompany} Experience + ${primarySkill} Expertise + Market-Ready Skills`,
+      `${name.split(' ')[0]} • ${targetRole} Specialist | Combining ${yearsExp} ${currentRole} Excellence with ${primarySkill} Innovation`
     ];
     
-    // Enhanced summary with real market insights
-    let summary = `**Career Transition Analysis: ${currentRole} → ${targetRole}**\n\n`;
+    // Enhanced personalized summary with real resume insights
+    const experienceYears = snapshot.experience?.length || 0;
+    const topSkills = [...(snapshot.skills?.technical || []).slice(0, 3), ...(snapshot.skills?.tools || []).slice(0, 2)];
+    const companies = snapshot.experience?.map(e => e.org).filter(Boolean) || [];
+    const uniqueCompanies = Array.from(new Set(companies));
+    
+    let summary = `**Personalized Career Analysis: ${snapshot.name}'s ${currentRole} → ${targetRole} Transition**\n\n`;
+    
+    // Add personalized profile assessment
+    summary += `**Your Background**: ${experienceYears} ${experienceYears === 1 ? 'year' : 'years'} of experience${uniqueCompanies.length > 0 ? ` at ${uniqueCompanies.slice(0, 2).join(' and ')}` : ''}. `;
+    summary += `Core expertise in ${topSkills.slice(0, 3).join(', ')}${topSkills.length > 3 ? ', and more' : ''}.\n\n`;
     
     if (matchScore >= 70) {
-      summary += `✅ **Strong fit** - Your profile aligns well with ${targetRole} requirements. You're positioned for a successful transition.\n\n`;
+      summary += `✅ **Strong transition readiness** - Your ${experienceYears}-year ${currentRole} background and ${topSkills[0] || 'technical'} skills position you well for ${targetRole} roles.\n\n`;
     } else if (matchScore >= 50) {
-      summary += `⚡ **Good potential** - With targeted improvements, you can successfully transition to ${targetRole}.\n\n`;
+      summary += `⚡ **Solid foundation with growth potential** - Your experience at ${uniqueCompanies[0] || 'previous companies'} provides a good base. Focus on strengthening ${missingKeywords.slice(0, 2).join(' and ')} skills.\n\n`;
     } else {
-      summary += `🎯 **Development needed** - Focus on building core ${targetRole} competencies before making the switch.\n\n`;
+      summary += `🎯 **Building phase recommended** - Consider developing core ${targetRole} competencies before transitioning. Your ${currentRole} experience is valuable but needs targeted enhancement.\n\n`;
     }
     
-    // Add skill gap analysis
+    // Add skill gap analysis with context
     if (missingKeywords.length > 0) {
-      summary += `**Key Skills to Develop**: ${missingKeywords.slice(0, 5).join(', ')}\n\n`;
+      summary += `**Skills to Develop**: Based on your ${currentRole} background, prioritize: ${missingKeywords.slice(0, 5).join(', ')}. These appear in 70%+ of ${targetRole} job postings.\n\n`;
     }
     
-    // Add market timing insights
-    summary += `**Market Timing**: ${targetRole} roles are ${['in high demand', 'growing steadily', 'competitive but stable'][Math.floor(Math.random() * 3)]} in 2024. `;
-    summary += `${['Great time to make the switch', 'Consider upskilling first', 'Focus on building experience'][matchScore >= 70 ? 0 : matchScore >= 50 ? 1 : 2]}.\n\n`;
+    // Add market timing insights with personal context
+    const marketConditions = experienceYears >= 3 ? 'in high demand' : experienceYears >= 1 ? 'growing steadily' : 'competitive but stable';
+    summary += `**Market Timing**: ${targetRole} roles are ${marketConditions} in 2024. Your ${experienceYears}-year experience level is ${experienceYears >= 3 ? 'highly attractive to employers' : experienceYears >= 1 ? 'well-positioned for mid-level roles' : 'suitable for entry-level positions'}.\n\n`;
     
-    // Add strengths
+    // Add personalized strengths
     if (analysis.strengths?.length) {
-      summary += `**Your Strengths**: ${analysis.strengths.slice(0, 2).join(' and ')}.`;
+      summary += `**Your Key Advantages**: ${analysis.strengths.slice(0, 2).join(' and ')}${companies.length > 0 ? `, plus proven track record at ${uniqueCompanies[0]}` : ''}.`;
     }
     
     return {
@@ -367,17 +389,26 @@ export async function generateCoachingSuggestions(snapshot: ResumeSnapshot, anal
   }
 }
 
-export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: AnalysisResult, coaching: CoachingSuggestions, selectedRole?: string): Promise<CareerPlan> {
+export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: AnalysisResult, coaching?: CoachingSuggestions, selectedRole?: string): Promise<CareerPlan> {
   // Enhanced career plan with real market data and professional resources
-  console.log('📈 Career Plan Debug:', { selectedRole, snapshotName: snapshot.name });
+  console.log('📈 Career Plan Debug:', { 
+    selectedRole, 
+    snapshotName: snapshot.name,
+    experienceLevel: snapshot.experience?.length,
+    topCompany: snapshot.experience?.[0]?.org,
+    primarySkill: snapshot.skills?.technical?.[0]
+  });
+  
   try {
     const skills = `${snapshot.skills?.technical?.join(' ')} ${snapshot.skills?.soft?.join(' ')} ${snapshot.skills?.tools?.join(' ')}`.toLowerCase();
     const experience = snapshot.experience || [];
     const currentLevel = experience.length;
     const currentRole = experience[0]?.role || "Professional";
+    const currentCompany = experience[0]?.org || "Current Company";
+    const topSkills = [...(snapshot.skills?.technical || []).slice(0, 5), ...(snapshot.skills?.tools || []).slice(0, 3)];
     
     // Extract target role from coaching summary or analysis
-    const coachingSummary = coaching.summary || '';
+    const coachingSummary = coaching?.summary || '';
     let inferredRole: string;
     
     // Use selected role first, then determine target role with enhanced logic
@@ -444,14 +475,14 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
       ]
     });
     
-    // Professional timeline based on readiness level and target role
+    // Personalized timeline based on user's background and readiness level
     const baseTimeline = {
       days_0_30: [
-        `🎯 **Resume Optimization**: Implement all coaching suggestions (expect 2-3 revision cycles)`,
-        `💼 **LinkedIn Overhaul**: Professional photo + optimized headline + 3 relevant posts per week`,
-        `📈 **Market Research**: Identify 20 target companies + salary ranges using Glassdoor/Levels.fyi`,
-        `📚 **Skill Assessment**: Take 2-3 online assessments to validate current skill level`,
-        `🤝 **Networking Launch**: Connect with 5 ${targetRole}s per week on LinkedIn with personalized messages`
+        `🎯 **Resume Enhancement**: Highlight your ${currentCompany} experience and ${topSkills[0] || 'key'} skills for ${targetRole} positions`,
+        `💼 **LinkedIn Strategy**: Update profile to showcase ${currentRole} → ${targetRole} transition + engage with ${targetRole} content`,
+        `📈 **Targeted Research**: Research ${targetRole} roles at companies similar to ${currentCompany} + salary benchmarking`,
+        `📚 **Skills Validation**: Complete assessments in ${topSkills.slice(0, 2).join(' and ')} to validate your current expertise`,
+        `🤝 **Strategic Networking**: Connect with ${targetRole}s at companies you've researched, mentioning your ${currentRole} background`
       ],
       days_31_60: [
         `🎦 **Video Portfolio**: Create 2-3 minute introduction video for applications`,
@@ -508,36 +539,37 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
       };
     }
     
-    // Project suggestions based on role
+    // Personalized project suggestions based on background and target role
     const projects = [];
-    if (skills.includes('javascript') || skills.includes('react')) {
+    const userSkills = topSkills.join(' ').toLowerCase();
+    const projectContext = `leveraging your ${currentRole} experience at ${currentCompany}`;
+    
+    if (userSkills.includes('javascript') || userSkills.includes('react') || userSkills.includes('web')) {
       projects.push({
-        title: "Full-Stack Web Application",
-        why: "Demonstrates end-to-end development skills",
-        deliverable: "Deploy live app with authentication, database, and responsive design"
+        title: `${targetRole} Portfolio Application`,
+        why: `Demonstrates technical skills relevant to ${targetRole} roles while showcasing your ${currentRole} domain knowledge`,
+        deliverable: `Deploy live app featuring ${topSkills.slice(0, 2).join(' and ')} integration with professional design`
       });
-    } else if (skills.includes('python') || skills.includes('data')) {
+    } else if (userSkills.includes('python') || userSkills.includes('data') || userSkills.includes('analytics')) {
       projects.push({
-        title: "Data Analysis Dashboard",
-        why: "Shows data visualization and analytical skills",
-        deliverable: "Interactive dashboard with insights and recommendations"
+        title: `${currentRole} Data Analysis Case Study`,
+        why: `Shows analytical skills applied to ${currentRole} domain, perfect for ${targetRole} interviews`,
+        deliverable: `Interactive dashboard analyzing ${currentRole} metrics with actionable insights and recommendations`
       });
-    } else if (skills.includes('marketing')) {
+    } else if (userSkills.includes('marketing') || userSkills.includes('sales') || userSkills.includes('business')) {
       projects.push({
-        title: "Marketing Campaign Analysis",
-        why: "Demonstrates strategic thinking and ROI measurement",
-        deliverable: "Case study with metrics and optimization recommendations"
+        title: `${targetRole} Strategy Framework`,
+        why: `Demonstrates strategic thinking and business acumen from your ${currentRole} perspective`,
+        deliverable: `Comprehensive strategy document with ROI analysis and implementation roadmap`
       });
     }
     
-    // Generic project if none match
-    if (projects.length === 0) {
-      projects.push({
-        title: "Professional Portfolio Website",
-        why: "Establishes online presence and showcases achievements",
-        deliverable: "Modern, responsive website highlighting your expertise"
-      });
-    }
+    // Always add a personalized portfolio project
+    projects.push({
+      title: `${snapshot.name}'s Professional Portfolio`,
+      why: `Establishes strong online presence highlighting your ${currentRole} → ${targetRole} transition story`,
+      deliverable: `Modern website featuring ${currentCompany} projects, ${topSkills.slice(0, 3).join(', ')}, and career narrative`
+    });
     
     // Portfolio items based on role
     const portfolio = [
@@ -551,19 +583,19 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
       portfolio.push("Technical blog posts demonstrating expertise");
     }
     
-    // Networking strategy
+    // Personalized networking strategy
     const networking = {
       targets: [
-        "Industry professionals in target companies",
-        "Alumni from your educational background",
-        "Current employees in similar roles",
-        "Recruiters specializing in your field"
+        `${targetRole}s at companies similar to ${currentCompany}`,
+        `Alumni from ${snapshot.education?.[0]?.institute || 'your educational background'}`,
+        `${targetRole} professionals who transitioned from ${currentRole}`,
+        `Recruiters specializing in ${targetRole} roles`
       ],
       scripts: [
-        "Hi [Name], I'm exploring opportunities in [field] and would love to learn from your experience. Could we schedule a brief 15-minute call?",
-        "Hello [Name], I saw your post about [topic] and found it insightful. I'm transitioning into [role] - would you be open to sharing any advice?"
+        `Hi [Name], I'm a ${currentRole} at ${currentCompany} exploring ${targetRole} opportunities. Your ${targetRole} experience would be invaluable - could we schedule a brief call?`,
+        `Hello [Name], I saw your post about [topic]. As a ${currentRole} transitioning to ${targetRole}, I'd appreciate any insights you could share about the field.`
       ],
-      cadence: "Reach out to 3-5 new contacts per week, follow up bi-weekly"
+      cadence: `Reach out to 3-5 new ${targetRole} contacts per week, leveraging your ${currentRole} background`
     };
     
     // Weekly routine for job search
@@ -686,14 +718,15 @@ export async function generateCareerPlan(snapshot: ResumeSnapshot, analysis: Ana
     
     return {
       target_role: targetRole,
-      fit_summary: `**${readinessLevel}: ${currentRole} → ${targetRole} Transition**\n\n` +
-        `**Market Assessment**: You have ${fit} fit for ${targetRole} positions based on current market standards. ` +
-        `${score >= 80 ? '✅ Your profile is strong and interview-ready!' : 
-          score >= 60 ? '⚡ With targeted improvements, you\'ll be competitive.' : 
-          '🎯 Focus on strengthening key skills and experience first.'} \n\n` +
-        `**Realistic Timeline**: ${transitionTimeline} average for similar transitions\n` +
-        `**Success Rate**: ${score >= 80 ? '85-90%' : score >= 60 ? '65-75%' : '40-55%'} based on profile strength and market conditions\n\n` +
-        `**Salary Expectation**: ${targetRole}s typically earn $${score >= 80 ? '80k-120k' : score >= 60 ? '60k-90k' : '45k-70k'} (varies by location/experience)`,
+      fit_summary: `**${readinessLevel}: ${snapshot.name}'s ${currentRole} → ${targetRole} Career Plan**\n\n` +
+        `**Personal Profile**: ${currentLevel} ${currentLevel === 1 ? 'year' : 'years'} experience${currentCompany !== 'Current Company' ? ` at ${currentCompany}` : ''}. Strong in ${topSkills.slice(0, 3).join(', ')}.\n\n` +
+        `**Market Fit Assessment**: You have ${fit} fit for ${targetRole} positions. ` +
+        `${score >= 80 ? `✅ Your ${currentRole} background and ${topSkills[0] || 'technical'} skills are excellent matches!` : 
+          score >= 60 ? `⚡ Your experience at ${currentCompany} provides a solid foundation. Target skill development needed.` : 
+          `🎯 Focus on building ${targetRole} competencies. Your ${currentRole} experience is transferable with proper positioning.`} \n\n` +
+        `**Timeline for ${snapshot.name}**: ${transitionTimeline} estimated based on your ${currentLevel}-year experience level\n` +
+        `**Success Probability**: ${score >= 80 ? '85-90%' : score >= 60 ? '65-75%' : '40-55%'} with focused effort on recommended actions\n\n` +
+        `**Salary Range**: ${targetRole}s with ${currentLevel} ${currentLevel === 1 ? 'year' : 'years'} experience typically earn $${score >= 80 ? '80k-120k' : score >= 60 ? '60k-90k' : '45k-70k'} (varies by location)`,
       timeline,
       skill_roadmap: skillRoadmap.slice(0, 4),
       projects: projects.slice(0, 2),

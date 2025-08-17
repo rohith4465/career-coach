@@ -275,7 +275,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           generateCareerPlan(
             resume.snapshot!, 
             resume.analysis!, 
-            resume.coaching!,
+            resume.coaching || undefined, // Make coaching optional
             selectedRole
           ),
           90000 // 90s timeout - increased for complex AI analysis
