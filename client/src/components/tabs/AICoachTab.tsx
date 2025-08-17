@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ThumbsUp, ThumbsDown, RefreshCw, Copy, Target, CheckCircle, Clock, Star } from "lucide-react";
+import { ThumbsUp, ThumbsDown, RefreshCw, Copy, Target, CheckCircle, Clock, Star, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -127,6 +127,32 @@ export default function AICoachTab({ data }: { data: CoachData }) {
     }
   };
 
+  // Extract coaching data (handle both old and new formats)  
+  const coaching = (data as any).coaching || data;
+  const standing = coaching.standing || {};
+  const targetRole = coaching.target_role || {};
+  const switchDecision = coaching.switch_decision || {};
+  const howToSwitch = coaching.how_to_switch || {};
+  const bridgeMap = coaching.bridge_map || [];
+
+  const getVerdictColor = (verdict: string) => {
+    switch (verdict?.toLowerCase()) {
+      case 'go': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+      case 'caution': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+      case 'not now': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
+    }
+  };
+
+  const getTierColor = (tier: string) => {
+    switch (tier?.toLowerCase()) {
+      case 'job-ready': case 'strong': return 'text-green-600 dark:text-green-400';
+      case 'getting ready': return 'text-yellow-600 dark:text-yellow-400';
+      case 'not ready': return 'text-red-600 dark:text-red-400';
+      default: return 'text-gray-600 dark:text-gray-400';
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="ai-coach-tab">
       {/* Motivational Quote */}
@@ -134,12 +160,168 @@ export default function AICoachTab({ data }: { data: CoachData }) {
 
       <div className="text-center space-y-2">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          Personalized Career Coaching
+          Comprehensive Career Analysis
         </h3>
         <p className="text-gray-600 dark:text-gray-400 text-sm max-w-2xl mx-auto">
-          Based on your resume and chosen career path, here are tailored suggestions to strengthen your profile.
+          Your current standing, target role assessment, and strategic career change guidance.
         </p>
       </div>
+
+      {/* Career Standing & Decision Banner */}
+      {(standing.readiness_score || targetRole.role || switchDecision.verdict) && (
+        <div className="grid md:grid-cols-3 gap-4">
+          {/* Current Standing */}
+          {standing.readiness_score && (
+            <Card className="text-center">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium">Current Standing</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="relative w-20 h-20 mx-auto mb-3">
+                  <svg className="w-20 h-20 transform -rotate-90">
+                    <circle
+                      cx="40"
+                      cy="40"
+                      r="30"
+                      stroke="currentColor"
+                      strokeWidth="6"
+                      fill="none"
+                      className="text-gray-200 dark:text-gray-700"
+                    />
+                    <circle
+                      cx="40"
+                      cy="40"
+                      r="30"
+                      stroke="currentColor"
+                      strokeWidth="6"
+                      fill="none"
+                      strokeDasharray={`${(standing.readiness_score * 188) / 100} 188`}
+                      className="text-blue-600 dark:text-blue-400"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                      {standing.readiness_score}%
+                    </span>
+                  </div>
+                </div>
+                <p className={`text-sm font-medium ${getTierColor(standing.tier)}`}>
+                  {standing.tier || 'Assessment Pending'}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Target Role */}
+          {targetRole.role && (
+            <Card className="text-center">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium">Target Role</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                  {targetRole.role}
+                </h4>
+                {targetRole.license_barrier && (
+                  <Badge variant="outline" className="mb-2">
+                    License: {targetRole.license_barrier}
+                  </Badge>
+                )}
+                {targetRole.must_haves?.length > 0 && (
+                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                    Key requirements: {targetRole.must_haves.slice(0, 2).join(', ')}
+                    {targetRole.must_haves.length > 2 && '...'}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Switch Decision */}
+          {switchDecision.verdict && (
+            <Card className="text-center">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium">Switch Assessment</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <Badge className={`${getVerdictColor(switchDecision.verdict)} mb-3`}>
+                  {switchDecision.verdict}
+                </Badge>
+                {switchDecision.reasons?.length > 0 && (
+                  <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+                    {switchDecision.reasons.slice(0, 2).map((reason, i) => (
+                      <li key={i}>• {reason}</li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* Bridge Mapping */}
+      {bridgeMap.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ArrowRight className="w-5 h-5" />
+              Skills Translation Map
+            </CardTitle>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              How your current experience translates to your target role
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {bridgeMap.map((mapping, i) => (
+                <div key={i} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <span className="flex-1 text-sm text-gray-700 dark:text-gray-300">
+                    {mapping.from}
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                  <span className="flex-1 text-sm font-medium text-gray-900 dark:text-gray-100">
+                    {mapping.to}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* How to Switch - Career Tracks */}
+      {howToSwitch.tracks?.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Target className="w-5 h-5" />
+              Career Switch Roadmap
+            </CardTitle>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Strategic pathways to transition into your target role
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {howToSwitch.tracks.map((track, i) => (
+                <div key={i} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                  <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                    {track.name}
+                  </h4>
+                  <ol className="list-decimal ml-4 space-y-2">
+                    {track.steps?.map((step, j) => (
+                      <li key={j} className="text-sm text-gray-700 dark:text-gray-300">
+                        {step}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Market Insights */}
       {data.targetRole && (

@@ -54,8 +54,43 @@ Missing keywords: ${analysis.missing_keywords?.join(', ') || 'None identified'}
 
 TARGET ROLE: ${selectedRole?.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'General career advancement'}
 
-Generate personalized coaching in JSON format:
+Generate comprehensive career coaching with pivot analysis in JSON format:
 {
+  "standing": {
+    "readiness_score": 56,
+    "tier": "Getting Ready",
+    "strengths": ["Documentation discipline", "Cross-functional coordination"],
+    "gaps": ["No proven legal writing samples", "No license"],
+    "health": {"numbers_pct": 18, "action_verbs_pct": 52, "len_pages": 1.4, "typos": 0}
+  },
+  "target_role": {
+    "role": "${selectedRole?.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'General career advancement'}",
+    "core_duties": ["primary responsibilities for this role"],
+    "must_haves": ["essential skills/qualifications needed"],
+    "license_barrier": "Required/Recommended/None",
+    "entry_pathways": ["degree/cert/internship options"]
+  },
+  "switch_decision": {
+    "verdict": "Go/Caution/Not now",
+    "reasons": ["why this assessment was made"],
+    "domain_distance": "High/Medium/Low",
+    "transferable_overlap": 65
+  },
+  "how_to_switch": {
+    "tracks": [
+      {
+        "name": "Track A - Adjacent Fast-Pivot (3-6 months)",
+        "steps": ["specific actionable steps with measurable criteria"]
+      },
+      {
+        "name": "Track B - Pivot with Credential (6-18 months)", 
+        "steps": ["degree/certification pathway steps"]
+      }
+    ]
+  },
+  "bridge_map": [
+    {"from": "current skill/experience", "to": "target role equivalent"}
+  ],
   "summary": "Brief career assessment for this specific person",
   "immediate_improvements": ["3-4 specific actions based on their actual resume"],
   "role_specific_tips": ["3-4 tips for their target role based on their background"],
@@ -66,6 +101,17 @@ Generate personalized coaching in JSON format:
   "next_steps": ["5 concrete next steps for this person"],
   "networking_advice": "specific networking advice based on their field and location"
 }
+
+CAREER PIVOT ANALYSIS INSTRUCTIONS:
+1. Assess current readiness score (0-100) based on: skills coverage (45%), tools coverage (20%), relevance (20%), quantified achievements (15%)
+2. Determine license barrier: "Required" for Lawyer/Doctor, "Recommended" for Clinical Research/Legal Ops, "None" for most others  
+3. Calculate verdict: "Go" if ready + no major barriers, "Caution" if license needed or readiness < 50, "Not now" if major mismatch
+4. Identify transferable skills mapping from their current domain to target role
+5. Provide realistic timeline tracks: adjacent pivot (3-6mo), credential-based (6-18mo), long-term degree (2-5yr)
+
+For Civil/Construction → Lawyer: Focus on documentation, compliance, contract management skills
+For Civil/Construction → Clinical Research: Focus on lab testing, SOPs, data quality, research methodology  
+For Civil/Construction → Doctor: Emphasize long-term MBBS pathway while suggesting adjacent healthcare roles
 
 Reference their actual experience at ${currentExperience?.company || 'their current company'} and their ${educationBackground?.degree || 'educational background'}. Use their real data only.`;
 
@@ -78,6 +124,68 @@ Reference their actual experience at ${currentExperience?.company || 'their curr
         responseSchema: {
           type: "object",
           properties: {
+            standing: {
+              type: "object",
+              properties: {
+                readiness_score: { type: "number" },
+                tier: { type: "string" },
+                strengths: { type: "array", items: { type: "string" } },
+                gaps: { type: "array", items: { type: "string" } },
+                health: {
+                  type: "object", 
+                  properties: {
+                    numbers_pct: { type: "number" },
+                    action_verbs_pct: { type: "number" },
+                    len_pages: { type: "number" },
+                    typos: { type: "number" }
+                  }
+                }
+              }
+            },
+            target_role: {
+              type: "object",
+              properties: {
+                role: { type: "string" },
+                core_duties: { type: "array", items: { type: "string" } },
+                must_haves: { type: "array", items: { type: "string" } },
+                license_barrier: { type: "string" },
+                entry_pathways: { type: "array", items: { type: "string" } }
+              }
+            },
+            switch_decision: {
+              type: "object",
+              properties: {
+                verdict: { type: "string" },
+                reasons: { type: "array", items: { type: "string" } },
+                domain_distance: { type: "string" },
+                transferable_overlap: { type: "number" }
+              }
+            },
+            how_to_switch: {
+              type: "object",
+              properties: {
+                tracks: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      name: { type: "string" },
+                      steps: { type: "array", items: { type: "string" } }
+                    }
+                  }
+                }
+              }
+            },
+            bridge_map: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  from: { type: "string" },
+                  to: { type: "string" }
+                }
+              }
+            },
             summary: { type: "string" },
             immediate_improvements: { type: "array", items: { type: "string" } },
             role_specific_tips: { type: "array", items: { type: "string" } },
@@ -96,7 +204,7 @@ Reference their actual experience at ${currentExperience?.company || 'their curr
             next_steps: { type: "array", items: { type: "string" } },
             networking_advice: { type: "string" }
           },
-          required: ["summary", "immediate_improvements", "next_steps"]
+          required: ["standing", "target_role", "switch_decision", "summary", "immediate_improvements", "next_steps"]
         }
       }
     });
@@ -106,6 +214,14 @@ Reference their actual experience at ${currentExperience?.company || 'their curr
     console.log(`✅ Dynamic coaching generated for: ${candidateName} targeting: ${selectedRole || 'general career advancement'}`);
     
     return {
+      // New comprehensive coaching data
+      standing: coaching.standing || {},
+      target_role: coaching.target_role || {},
+      switch_decision: coaching.switch_decision || {},
+      how_to_switch: coaching.how_to_switch || {},
+      bridge_map: coaching.bridge_map || [],
+      
+      // Original coaching data (backward compatibility)
       overall_feedback: coaching.summary || "Personalized coaching generated successfully",
       bullet_improvements: coaching.bullet_rewrites || [],
       skill_recommendations: coaching.skill_gaps || [],

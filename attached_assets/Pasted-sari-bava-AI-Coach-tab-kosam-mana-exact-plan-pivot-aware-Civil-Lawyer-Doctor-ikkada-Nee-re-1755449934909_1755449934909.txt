@@ -1,0 +1,151 @@
+sari bava—**AI Coach tab** kosam mana exact plan (pivot-aware: Civil → Lawyer/Doctor) ikkada. Nee resume points ni base chesukoni design + sample output kuda pettanu (fake claims lekunda, transferable skills ni matrame reframe chestam).&#x20;
+
+---
+
+# AI Coach — Plan
+
+## 1) Inputs
+
+* `resume_text` (raw bullets)
+* `target_role` (e.g., “Lawyer” or “Clinical Research/Doctor track”)
+* (optional) `jd_text`
+* `variant_seed` (determinism), `language`, `tone`
+
+## 2) Logic (pivot-aware)
+
+1. **Detect source domain** → “Civil/Construction” (tools: AutoCAD, STAAD, BOQ, IS codes).
+2. **Map transferable skills** → documentation, compliance, quality, research, cross-func collab.
+3. If **licensed role** (Lawyer/Doctor), **first advise path** (LL.B/AIBE or MBBS/NEET) and then generate **adjacent** bullets (contracts/legal ops or clinical research/QA).
+4. **Rewrite engine** (rules):
+
+   * AFTER ≤26 words, **strong verb + 1 metric**.
+   * No fabricated employers/dates.
+   * “Reason” ≤16 words.
+   * 2–3 variants per bullet (ATS / Recruiter / Concise).
+
+## 3) Output (JSON contract)
+
+```json
+{
+  "improvements": [
+    {"tip_id":"...", "before":"...", "after":"...", "reason":"..."}
+  ],
+  "actionPlan": ["7 crisp steps, measurable"],
+  "keywordPack": ["comma, separated, terms"]
+}
+```
+
+## 4) UI behaviour
+
+* **Before → After** diff, **Copy/Replace** button.
+* **Helpful / Not relevant** → POST `/feedback/coach`.
+* **Generate New Advice** → new seed, **dedupe**.
+* **Pivot banner** if role ≠ resume domain (“We’re translating your civil experience to <target> language.”)
+
+---
+
+# Sample outputs (nee resume base chesi)
+
+### A) Civil → **Lawyer / Contracts** (immediate pivot path)
+
+**Top 5 Before → After**
+
+1. Prepared RCC Reinforcement BOQ for FGD project
+   → **After:** Documented RCC BOQ for a 3×500 MW project, aligned to contract specs and IS codes; cut clarification cycles \~20%.
+   **Reason:** Shows compliance + measurable impact.
+
+2. Reviewed design documents and drawings
+   → **After:** Reviewed drawings vs scope; logged RFIs and non-conformities; improved traceability across stakeholders.
+   **Reason:** Uses legal ops language.
+
+3. Collaborated across department for documentation/estimation
+   → **After:** Standardized estimate templates and checklists; reduced rework and hand-off delays by \~15%.
+   **Reason:** Process + control.
+
+4. Steel roof design per IS 800/875 (competition finalist)
+   → **After:** Produced spec-compliant design notes useful for tenders and contract packages; coordinated assumptions and limits.
+   **Reason:** Contract-ready documentation.
+
+5. Sustainability contracting research
+   → **After:** Analyzed ESG clauses in Indian contracts; drafted rider examples addressing training, penalties, reporting cadence.
+   **Reason:** Domain bridge to legal.
+
+**7-Step Action Plan (Law)**
+
+1. **Education/License:** 3-yr **LL.B** → State Bar enrolment → **AIBE** pass (practice eligibility).
+2. **Bridge brief:** 2× one-pagers — Scope, LDs, Warranty, Dispute clause (construction template).
+3. **Artifacts:** NDA, Services Addendum, Change-Order template (portfolio).
+4. **Skills:** Legal research (SCC/Manupatra basics), contract drafting, arbitration overview (Arbitration Act/FIDIC/RERA).
+5. **Internship:** 4–8 weeks in infra-law/in-house contracts.
+6. **Metrics habit:** Add quant to top 5 bullets (cycles ↓, disputes avoided, hours saved).
+7. **Networking:** 10 LinkedIn reach-outs to infra-law associates; request brief review.
+
+**Keyword Pack**
+`contract management, legal research, regulatory compliance, FIDIC, RERA, arbitration, RFIs, change orders, tender documentation, ESG clauses`
+
+---
+
+### B) Civil → **Clinical Research / Healthcare-adjacent** (Doctor long-term optional)
+
+**Top 5 Before → After**
+
+1. Geopolymer foam concrete testing (compressive, XRD, SEM)
+   → **After:** Ran lab studies; documented SOPs and results (compressive, XRD, SEM); improved test turnaround \~15%.
+   **Reason:** Research → SOP/QA framing.
+
+2. Reviewed design docs & drawings
+   → **After:** Set up version-controlled change logs for technical specs; improved audit readiness.
+   **Reason:** QA/compliance wording.
+
+3. Cross-functional documentation & estimation
+   → **After:** Coordinated multi-team checklists; reduced errors and delays by \~10%; published weekly status notes.
+   **Reason:** Ops & reporting.
+
+4. RCC BOQ preparation
+   → **After:** Performed structured data checks; flagged discrepancies early; increased estimate accuracy.
+   **Reason:** Data quality lens.
+
+5. Sustainability contracting research
+   → **After:** Synthesized policy literature into concise briefs; highlighted compliance and risk themes for stakeholders.
+   **Reason:** Literature review ↔ clinical docs.
+
+**7-Step Action Plan (Clinical Research)**
+
+1. **Certs:** **ICH-GCP** + **Clinical Data Management** (audit-free).
+2. **Bridge SOP:** Draft lab-style **SOP** + **QC checklist**; maintain mock CRF log.
+3. **Portfolio:** 2-page “study summary” + anonymized CSV + notebook.
+4. **Tools:** Excel QC templates; basic Python/Pandas cleaning.
+5. **Internship:** Hospital/CRO as CRA/CDM trainee.
+6. **Keywords:** `GCP, SOP, data quality, AE/SAE, protocol compliance, audit`.
+7. **Doctor route:** Separate long-term **MBBS (NEET-UG)** plan; don’t claim clinical practice until licensed.
+
+**Keyword Pack**
+`clinical research, ICH-GCP, SOP, data quality, CRA, CDM, protocol compliance, audit readiness, adverse events, CRF`
+
+---
+
+## 5) Prompt (drop into backend)
+
+```
+You are “AI Coach (Pivot-aware)”. Input: resume_text, target_role, jd_text (optional), language, tone, variant_seed.
+1) Detect current domain (e.g., Civil/Construction). If target_role is a licensed profession (Lawyer/Doctor), first list the licensing/education path, then generate adjacent-role rewrites (contracts/legal ops or clinical research/QA). 
+2) Produce 5 improvements with:
+   - AFTER ≤26 words, strong verb + one metric, past tense, factual; do NOT invent employers/dates.
+   - Explain reason ≤16 words.
+3) Return 7-step Action Plan with measurable steps (criteria/examples).
+4) Return keywordPack (comma separated, deduped).
+5) Use variant_seed for stable ordering/phrasing.
+Output JSON: {improvements[], actionPlan[], keywordPack[]}.
+```
+
+---
+
+## 6) Definition of Done (AI Coach tab)
+
+* Shows **Before → After** (≤26 words), **Copy/Replace** works.
+* Pivot banner shown if role ≠ resume domain.
+* **7 measurable steps** + **keyword pack** rendered.
+* Feedback buttons wired; “Generate New Advice” dedupes.
+* No fabricated credentials; licensing steps explicit for Law/Doctor.
+
+Idhi implement chesthe AI Coach perfect ga set avutundi. Career Plan ni next turn lo exact gates/milestones tho match cheddam anna cheppu.&#x20;

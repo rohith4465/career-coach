@@ -1,0 +1,187 @@
+got it bava! **AI Coach** lo “ee stage-lo user standing enti → target role enti → change cheyyala? ela?” ane full layer ni add cheddam. Ikkada **plug-and-play plan + API schema + tiny scoring rules + sample outputs** istunna.
+
+---
+
+# What we’ll add to AI Coach (new cards)
+
+1. **Standing Now**
+
+   * Readiness **score + tier** (Not Ready / Getting Ready / Job-Ready / Strong)
+   * Top strengths, top gaps (counts)
+   * Health: numbers% / action-verbs% / pages / typos
+
+2. **Target Role Snapshot**
+
+   * Role summary (core duties + must-have keywords)
+   * **License barrier** (None / Recommended / Required)
+   * Entry pathways (degree/cert/internship)
+
+3. **Switch Decision**
+
+   * Verdict: **Go** (green) / **Caution** (amber) / **Not now** (red)
+   * Why: domain distance, licensing, transferable overlap
+
+4. **How to Switch (playbook)**
+
+   * **Track A: Adjacent fast-pivot** (3–6 months)
+   * **Track B: Pivot w/ credential** (6–18 months)
+   * **Track C: Long-term degree/licensure** (2–5 years)
+   * Each track → 5–7 steps with measurable criteria
+
+5. **Bridge Map**
+
+   * Current → Target mapping (e.g., “BOQ docs → contract clauses & RFIs”)
+
+---
+
+# API changes (coach response)
+
+```json
+{
+  "ok": true,
+  "mode": "coach",
+  "lang": "en",
+  "data": {
+    "standing": {
+      "readiness": { "score": 56, "tier": "Getting Ready" },
+      "strengths": ["Documentation discipline","Cross-functional coordination"],
+      "gaps": ["No proven legal writing samples","No license"],
+      "health": { "numbersPct": 18, "actionVerbsPct": 52, "lenPages": 1.4, "typos": 0 }
+    },
+    "targetRole": {
+      "role": "Lawyer (Contracts/Infra)",
+      "mustHaves": ["legal research","contract drafting","regulatory compliance","arbitration basics"],
+      "licenseBarrier": "Required",                 // None | Recommended | Required
+      "entryPathways": ["LL.B + AIBE", "Legal ops / contracts analyst (non-practicing)"]
+    },
+    "switchDecision": {
+      "verdict": "Caution",                          // Go | Caution | Not now
+      "reasons": [
+        "License required to practice law",
+        "Strong documentation/compliance overlap from Civil domain"
+      ]
+    },
+    "howToSwitch": {
+      "tracks": [
+        {
+          "name": "Track A — Legal Ops (3–6 mo)",
+          "steps": [
+            "Draft 2× one-page contract briefs (scope, LDs, warranty, disputes)",
+            "Create NDA + Change-Order templates; get mentor review",
+            "Intern 6–8 weeks with in-house contracts team"
+          ]
+        },
+        {
+          "name": "Track B — LL.B + AIBE (12–36 mo)",
+          "steps": [
+            "Enroll LL.B (BCI recognized) → State Bar → AIBE",
+            "Build 3 briefs & 1 memo each semester; moot participation"
+          ]
+        }
+      ]
+    },
+    "bridgeMap": [
+      {"from":"BOQ/spec reviews","to":"contract clauses, RFIs, change orders"},
+      {"from":"quality & codes (IS 800/875)","to":"compliance & regulatory interpretation"}
+    ],
+    "improvements": [ /* Before→After rewrites (≤26 words) with reasons */ ],
+    "actionPlan": [ /* 7 crisp items */ ],
+    "keywordPack": ["contract management, legal research, RERA, FIDIC, arbitration, RFIs"]
+  }
+}
+```
+
+---
+
+# Scoring rules (simple & deterministic)
+
+* **readiness.score** = `0.45*coreCoverage + 0.20*toolsCoverage + 0.20*relevance + 0.15*(numbersPct)` (all 0–100).
+* **licenseBarrier**:
+
+  * Lawyer/Doctor → `Required`
+  * Clinical Research / Legal Ops → `Recommended`
+* **verdict** (pick highest-risk signal):
+
+  * If `licenseBarrier="Required"` **and** user not enrolled/licensed → **Caution** (or **Not now** if user wants clinical practice right away).
+  * Else if readiness < 45 → **Caution**, else **Go**.
+* **domainDistance** heuristic: Civil↔Law/Healthcare = high; Civil↔Legal-Ops/Clinical-Research = medium.
+
+---
+
+# UI placement (AI Coach tab)
+
+* Top banner: **Standing** (score ring) + **Target Role** + **Decision (pill: green/amber/red)**
+* Below: **How to Switch** (collapsible tracks)
+* Then: **Before→After** rewrites, **7-step plan**, **keyword pack**
+* Pivot badge: *“Translating Civil experience → Lawyer/Clinical Research language”*
+
+---
+
+# Tiny backend patch (FastAPI `/coach`)
+
+Replace your current stub’s return with this structure; compute readiness from your snapshot (if available) or fallback:
+
+```python
+# inside /coach handler (pseudo)
+readiness = infer_readiness_from_snapshot_or_resume(resume_text)
+license_barrier = "Required" if target_role in ["Lawyer","Doctor"] else ("Recommended" if target_role in ["Clinical Research","Legal Ops"] else "None")
+verdict = "Go"
+reasons = []
+if license_barrier == "Required": 
+    verdict = "Caution"; reasons.append("License required to practice")
+if readiness["score"] < 45: 
+    verdict = "Caution"
+if license_barrier == "Required" and wants_immediate_practice: 
+    verdict = "Not now"
+
+return {
+  "ok": True, "mode": "coach", "lang": "en",
+  "data": {
+    "standing": {...}, "targetRole": {...}, "switchDecision": {"verdict": verdict, "reasons": reasons},
+    "howToSwitch": {"tracks": [...]},
+    "bridgeMap": [...],
+    "improvements": rewrites, "actionPlan": seven_steps, "keywordPack": pack
+  }
+}
+```
+
+---
+
+# Ready-made examples for your current case
+
+## Civil → Lawyer (Contracts)
+
+* **Verdict:** *Caution* (license needed; strong doc/compliance overlap)
+* **First 7 days:**
+
+  1. Draft 1-page **construction contract brief** (scope, LDs, warranty, disputes)
+  2. Create **NDA** + **Change-Order** templates
+  3. Do 3 **case-law summaries** (≤200 words each)
+  4. Reach out to 5 infra-law associates for feedback
+  5. Add “contract management, RFIs, change orders” to resume **Skills**
+  6. Record 2-min loom on your brief (portfolio)
+  7. Shortlist LL.B colleges / distance options
+
+## Civil → Clinical Research (Doctor long-term optional)
+
+* **Verdict:** *Go* (no license to start; license only for physician path)
+* **First 7 days:**
+
+  1. Finish **ICH-GCP** (audit)
+  2. Convert your lab work into **SOP + QC checklist**
+  3. Mock **CRF log** (CSV) + 10 data checks
+  4. 2-page **study summary** (objective/methods/QC)
+  5. Apply to 10 **CRO/Research Assistant** roles
+  6. Add “GCP, SOP, data quality, audit-readiness” to resume
+  7. Schedule one **informational interview** with CRA/CDM
+
+---
+
+# Definition of Done (for this request)
+
+* AI Coach response now **always** includes: `standing`, `targetRole`, `switchDecision`, `howToSwitch`, `bridgeMap`, plus existing rewrites/plan/keywords.
+* Licensed roles → **explicit barrier** + realistic tracks.
+* One-click **Copy** for the 7-day starter.
+* Deterministic wording via `variant_seed`.
+
+If you want, nenu `/coach` ki **exact code patch** (Python) kooda drop chestha—cheppu target role definite ga **Lawyer** aa **Clinical Research** aa (ledante rendu outputs kuda pack chesi istanu).
