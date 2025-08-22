@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import multer from "multer";
 import { randomUUID } from "crypto";
 import { storage } from "./storage-new";
-import { parseResumeFile } from "./services/resume-parser";
+import { parseResumeFileLocal } from "./services/local-resume-parser";
 import { analyzeResumeWithJD, analyzeResumeQuality, generateCareerPlan, getRoleTemplate } from "./services/gemini-clean";
 import { generatePersonalizedCoaching } from "./services/ai-coach-new";
 import { sanitizeCoaching } from "./services/coach-filter";
@@ -94,9 +94,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ephemeral: true
       });
 
-      // Check cache first with extended timeout for AI parsing
+      // Parse resume with local AI-only parser
       const { snapshot, hash } = await withTimeout(
-        parseResumeFile(req.file.buffer, req.file.originalname),
+        parseResumeFileLocal(req.file.buffer, req.file.originalname),
         120000 // 2 minutes timeout for AI parsing
       );
       

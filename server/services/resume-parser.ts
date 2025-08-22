@@ -16,6 +16,13 @@ async function parseWithPythonService(buffer: Buffer, filename: string): Promise
   let tempFilePath: string | null = null;
   
   try {
+    // Check if Python script exists (for local development)
+    const pythonScriptPath = path.join(process.cwd(), 'server', 'resume_parser_service.py');
+    if (!fs.existsSync(pythonScriptPath)) {
+      console.log('⚠️ Python parser script not found, falling back to AI-only parsing');
+      throw new Error('Python parser not available in local environment');
+    }
+    
     // Create temporary file
     const tempDir = os.tmpdir();
     const fileExtension = path.extname(filename);
@@ -23,9 +30,6 @@ async function parseWithPythonService(buffer: Buffer, filename: string): Promise
     
     // Write buffer to temporary file
     fs.writeFileSync(tempFilePath, buffer);
-    
-    // Get the path to our Python parser script
-    const pythonScriptPath = path.join(process.cwd(), 'server', 'resume_parser_service.py');
     
     // Execute Python parser
     console.log('🐍 Running Python-based resume parser...');
