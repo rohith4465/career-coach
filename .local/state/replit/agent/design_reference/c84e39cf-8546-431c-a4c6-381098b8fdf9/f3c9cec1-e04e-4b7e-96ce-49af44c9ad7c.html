@@ -1,0 +1,775 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Analyzer + Career Coach</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sans': ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#2563EB',
+                        secondary: '#059669',
+                        accent: '#DC2626',
+                        muted: '#6B7280',
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- @COMPONENT: AppHeader -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-file-alt text-white text-sm"></i>
+                    </div>
+                    <h1 class="text-xl font-semibold text-gray-900">Resume Analyzer</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: AppHeader -->
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- @COMPONENT: MainInterface -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            
+            <!-- Left Sidebar - Upload & Controls -->
+            <!-- @COMPONENT: UploadSection -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-24">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">Get Started</h2>
+                    
+                    <!-- Resume Upload -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Upload Resume</label>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary transition-colors cursor-pointer" data-implementation="FileUpload component with PDF/DOCX support">
+                            <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                            <p class="text-sm text-gray-600">Drop your resume here or <span class="text-primary">browse</span></p>
+                            <p class="text-xs text-gray-500 mt-1">PDF, DOCX up to 10MB</p>
+                        </div>
+                    </div>
+
+                    <!-- Job Description Input -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Job Description (Optional)</label>
+                        <div class="space-y-2">
+                            <input type="url" placeholder="Paste JD link here..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm" data-implementation="Auto-fill JD from URL">
+                            <div class="text-center text-xs text-gray-500">or</div>
+                            <textarea placeholder="Paste job description text..." rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm resize-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Role Picker Fallback -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Or Pick a Role</label>
+                        <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm" data-implementation="Loads standard JD templates">
+                            <option value="">Select role template...</option>
+                            <option value="data-analyst">Data Analyst</option>
+                            <option value="full-stack-dev">Full-Stack Developer</option>
+                            <option value="lawyer">Lawyer</option>
+                            <option value="marketing-manager">Marketing Manager</option>
+                            <option value="product-manager">Product Manager</option>
+                        </select>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="space-y-3">
+                        <button class="w-full bg-primary text-white py-2.5 px-4 rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed" disabled data-event="click:analyzeResume">
+                            <i class="fas fa-search mr-2"></i>
+                            Analyze Resume
+                        </button>
+                        <button class="w-full bg-secondary text-white py-2.5 px-4 rounded-lg font-medium hover:bg-green-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed" disabled data-event="click:getAISuggestions">
+                            <i class="fas fa-lightbulb mr-2"></i>
+                            AI Suggestions
+                        </button>
+                        <button class="w-full bg-purple-600 text-white py-2.5 px-4 rounded-lg font-medium hover:bg-purple-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed" disabled data-event="click:generateCareerPlan">
+                            <i class="fas fa-road mr-2"></i>
+                            Career Plan
+                        </button>
+                        <button class="w-full border border-gray-300 text-gray-700 py-2.5 px-4 rounded-lg font-medium hover:bg-gray-50 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed" disabled data-event="click:exportReport">
+                            <i class="fas fa-download mr-2"></i>
+                            Export Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_COMPONENT: UploadSection -->
+
+            <!-- Main Content Area -->
+            <div class="lg:col-span-3">
+                <!-- @COMPONENT: TabNavigation -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-6">
+                    <div class="border-b border-gray-200">
+                        <nav class="flex space-x-8 px-6" aria-label="Tabs">
+                            <button class="border-b-2 border-primary text-primary py-4 px-1 text-sm font-medium" data-tab="snapshot">
+                                <i class="fas fa-camera mr-2"></i>Snapshot
+                            </button>
+                            <button class="border-b-2 border-transparent text-gray-500 hover:text-gray-700 py-4 px-1 text-sm font-medium" data-tab="analysis">
+                                <i class="fas fa-chart-line mr-2"></i>Analysis
+                            </button>
+                            <button class="border-b-2 border-transparent text-gray-500 hover:text-gray-700 py-4 px-1 text-sm font-medium" data-tab="coaching">
+                                <i class="fas fa-user-tie mr-2"></i>AI Coach
+                            </button>
+                            <button class="border-b-2 border-transparent text-gray-500 hover:text-gray-700 py-4 px-1 text-sm font-medium" data-tab="career-plan">
+                                <i class="fas fa-map mr-2"></i>Career Plan
+                            </button>
+                        </nav>
+                    </div>
+                    <!-- @END_COMPONENT: TabNavigation -->
+
+                    <!-- Tab Content -->
+                    <div class="p-6">
+                        
+                        <!-- @COMPONENT: SnapshotTab -->
+                        <div id="snapshot-tab" class="tab-content">
+                            <div class="text-center py-12">
+                                <i class="fas fa-upload text-6xl text-gray-300 mb-4"></i>
+                                <h3 class="text-xl font-semibold text-gray-900 mb-2">Upload Your Resume</h3>
+                                <p class="text-gray-600 mb-6">Get started by uploading your resume to see a structured snapshot</p>
+                                <div class="w-16 h-1 bg-gray-200 mx-auto rounded-full">
+                                    <div class="w-4 h-1 bg-primary rounded-full"></div>
+                                </div>
+                            </div>
+
+                            <!-- Example Snapshot Content (hidden initially) -->
+                            <div class="hidden" id="snapshot-content">
+                                <!-- Contact Info -->
+                                <div class="mb-8">
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Contact Information</h3>
+                                    <div class="bg-gray-50 rounded-lg p-4">
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <span class="text-sm font-medium text-gray-500">Name:</span>
+                                                <p class="text-gray-900" data-bind="parsed.name" data-mock="true">John Doe</p>
+                                            </div>
+                                            <div>
+                                                <span class="text-sm font-medium text-gray-500">Email:</span>
+                                                <p class="text-gray-900" data-bind="parsed.email" data-mock="true">john.doe@email.com</p>
+                                            </div>
+                                            <div>
+                                                <span class="text-sm font-medium text-gray-500">Phone:</span>
+                                                <p class="text-gray-900" data-bind="parsed.phone" data-mock="true">(555) 123-4567</p>
+                                            </div>
+                                            <div>
+                                                <span class="text-sm font-medium text-gray-500">Links:</span>
+                                                <div class="flex space-x-2" data-bind="parsed.links">
+                                                    <a href="#" class="text-primary hover:underline text-sm" data-mock="true">LinkedIn</a>
+                                                    <a href="#" class="text-primary hover:underline text-sm" data-mock="true">GitHub</a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Education -->
+                                <div class="mb-8">
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Education</h3>
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full bg-white rounded-lg border border-gray-200">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-500">Degree</th>
+                                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-500">Institution</th>
+                                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-500">Years</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody data-bind="parsed.education">
+                                                <!-- @MAP: education.map(edu => ( -->
+                                                <tr class="border-t border-gray-200" data-mock="true">
+                                                    <td class="px-4 py-3 text-sm text-gray-900">Master of Computer Science</td>
+                                                    <td class="px-4 py-3 text-sm text-gray-900">Stanford University</td>
+                                                    <td class="px-4 py-3 text-sm text-gray-900">2018-2020</td>
+                                                </tr>
+                                                <tr class="border-t border-gray-200" data-mock="true">
+                                                    <td class="px-4 py-3 text-sm text-gray-900">Bachelor of Engineering</td>
+                                                    <td class="px-4 py-3 text-sm text-gray-900">UC Berkeley</td>
+                                                    <td class="px-4 py-3 text-sm text-gray-900">2014-2018</td>
+                                                </tr>
+                                                <!-- @END_MAP )) -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <!-- Experience -->
+                                <div class="mb-8">
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Experience</h3>
+                                    <div class="space-y-6" data-bind="parsed.experience">
+                                        <!-- @MAP: experience.map(exp => ( -->
+                                        <div class="border border-gray-200 rounded-lg p-4" data-mock="true">
+                                            <div class="flex justify-between items-start mb-3">
+                                                <div>
+                                                    <h4 class="font-semibold text-gray-900">Senior Software Engineer</h4>
+                                                    <p class="text-gray-600">Google</p>
+                                                </div>
+                                                <span class="text-sm text-gray-500">2020-2024</span>
+                                            </div>
+                                            <ul class="space-y-1 text-sm text-gray-700">
+                                                <li>• Led development of microservices architecture serving 10M+ users daily</li>
+                                                <li>• Reduced system latency by 40% through database optimization</li>
+                                                <li>• Mentored 5 junior developers and improved team velocity by 25%</li>
+                                            </ul>
+                                        </div>
+                                        <!-- @END_MAP )) -->
+                                    </div>
+                                </div>
+
+                                <!-- Skills -->
+                                <div class="mb-8">
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Skills</h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6" data-bind="parsed.skills">
+                                        <div>
+                                            <h4 class="font-medium text-gray-900 mb-2">Technical Skills</h4>
+                                            <div class="flex flex-wrap gap-2" data-mock="true">
+                                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">JavaScript</span>
+                                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">Python</span>
+                                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">React</span>
+                                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">Node.js</span>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900 mb-2">Tools</h4>
+                                            <div class="flex flex-wrap gap-2" data-mock="true">
+                                                <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Docker</span>
+                                                <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Kubernetes</span>
+                                                <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">AWS</span>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900 mb-2">Soft Skills</h4>
+                                            <div class="flex flex-wrap gap-2" data-mock="true">
+                                                <span class="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">Leadership</span>
+                                                <span class="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">Communication</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_COMPONENT: SnapshotTab -->
+
+                        <!-- @COMPONENT: AnalysisTab -->
+                        <div id="analysis-tab" class="tab-content hidden">
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                
+                                <!-- ATS/Quality Score -->
+                                <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6 border border-blue-200">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <h3 class="text-lg font-semibold text-gray-900">ATS Score</h3>
+                                        <span class="px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">With JD</span>
+                                    </div>
+                                    <div class="flex items-center justify-center mb-4">
+                                        <!-- Ring gauge placeholder -->
+                                        <div class="relative w-32 h-32">
+                                            <svg class="transform -rotate-90 w-32 h-32">
+                                                <circle cx="64" cy="64" r="56" stroke="#E5E7EB" stroke-width="8" fill="transparent"></circle>
+                                                <circle cx="64" cy="64" r="56" stroke="#3B82F6" stroke-width="8" fill="transparent" 
+                                                        stroke-dasharray="351" stroke-dashoffset="87" stroke-linecap="round" 
+                                                        data-bind="ats_score" data-implementation="Dynamic stroke-dashoffset based on score"></circle>
+                                            </svg>
+                                            <div class="absolute inset-0 flex items-center justify-center">
+                                                <span class="text-3xl font-bold text-gray-900" data-bind="ats_score" data-mock="true">76</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="text-center text-gray-600 text-sm">Good match! Some optimization needed.</p>
+                                </div>
+
+                                <!-- Red Flags -->
+                                <div class="bg-gradient-to-br from-red-50 to-pink-50 rounded-xl p-6 border border-red-200">
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                                        <i class="fas fa-exclamation-triangle text-red-500 mr-2"></i>Red Flags
+                                    </h3>
+                                    <div class="space-y-2" data-bind="red_flags">
+                                        <div class="flex items-center text-sm text-red-700" data-mock="true">
+                                            <i class="fas fa-times-circle mr-2"></i>
+                                            3 bullets missing metrics
+                                        </div>
+                                        <div class="flex items-center text-sm text-red-700" data-mock="true">
+                                            <i class="fas fa-times-circle mr-2"></i>
+                                            2-month employment gap in 2019
+                                        </div>
+                                        <div class="flex items-center text-sm text-red-700" data-mock="true">
+                                            <i class="fas fa-times-circle mr-2"></i>
+                                            Missing contact phone number
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Strengths -->
+                                <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-6 border border-green-200">
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                                        <i class="fas fa-check-circle text-green-500 mr-2"></i>Strengths
+                                    </h3>
+                                    <div class="flex flex-wrap gap-2" data-bind="strengths">
+                                        <span class="px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full" data-mock="true">JavaScript</span>
+                                        <span class="px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full" data-mock="true">Team Leadership</span>
+                                        <span class="px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full" data-mock="true">Agile Development</span>
+                                        <span class="px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full" data-mock="true">Cloud Architecture</span>
+                                    </div>
+                                </div>
+
+                                <!-- Missing Keywords -->
+                                <div class="bg-gradient-to-br from-orange-50 to-amber-50 rounded-xl p-6 border border-orange-200">
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                                        <i class="fas fa-search text-orange-500 mr-2"></i>Missing Keywords
+                                    </h3>
+                                    <div class="flex flex-wrap gap-2" data-bind="missing_keywords">
+                                        <span class="px-3 py-1 bg-orange-100 text-orange-800 text-sm rounded-full" data-mock="true">Machine Learning</span>
+                                        <span class="px-3 py-1 bg-orange-100 text-orange-800 text-sm rounded-full" data-mock="true">CI/CD</span>
+                                        <span class="px-3 py-1 bg-orange-100 text-orange-800 text-sm rounded-full" data-mock="true">GraphQL</span>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <!-- Skill Heatmap -->
+                            <div class="mt-8 bg-white rounded-xl border border-gray-200 p-6">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-6">Skill Match Heatmap</h3>
+                                <div class="space-y-4" data-bind="skill_match">
+                                    <!-- @MAP: skill_match.map(skill => ( -->
+                                    <div class="flex items-center justify-between" data-mock="true">
+                                        <span class="text-sm font-medium text-gray-700 w-24">React</span>
+                                        <div class="flex-1 mx-4">
+                                            <div class="flex space-x-2">
+                                                <div class="flex-1">
+                                                    <div class="text-xs text-gray-500 mb-1">Your Level</div>
+                                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                                        <div class="bg-blue-500 h-2 rounded-full" style="width: 80%"></div>
+                                                    </div>
+                                                </div>
+                                                <div class="flex-1">
+                                                    <div class="text-xs text-gray-500 mb-1">Required</div>
+                                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                                        <div class="bg-green-500 h-2 rounded-full" style="width: 90%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <span class="text-sm text-gray-600">80% / 90%</span>
+                                    </div>
+                                    <!-- @END_MAP )) -->
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_COMPONENT: AnalysisTab -->
+
+                        <!-- @COMPONENT: CoachingTab -->
+                        <div id="coaching-tab" class="tab-content hidden">
+                            
+                            <!-- AI Summary -->
+                            <div class="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-xl p-6 border border-purple-200 mb-6">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-3">
+                                    <i class="fas fa-user-tie text-purple-500 mr-2"></i>Career Fit Summary
+                                </h3>
+                                <p class="text-gray-700" data-bind="summary" data-mock="true">
+                                    Strong technical background with excellent leadership experience. Your profile aligns well with senior engineering roles, 
+                                    particularly in cloud-native development. Consider highlighting more quantifiable achievements and adding missing 
+                                    keywords for better ATS optimization.
+                                </p>
+                            </div>
+
+                            <!-- Bullet Point Rewrites -->
+                            <div class="mb-8">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Bullet Point Improvements</h3>
+                                <div class="space-y-4" data-bind="bullet_rewrites">
+                                    <!-- @MAP: bullet_rewrites.map(rewrite => ( -->
+                                    <div class="border border-gray-200 rounded-lg p-4" data-mock="true">
+                                        <div class="mb-3">
+                                            <div class="text-sm font-medium text-red-600 mb-1">Before:</div>
+                                            <p class="text-sm text-gray-700 bg-red-50 p-3 rounded">Worked on improving system performance</p>
+                                        </div>
+                                        <div class="mb-3">
+                                            <div class="text-sm font-medium text-green-600 mb-1">After:</div>
+                                            <p class="text-sm text-gray-700 bg-green-50 p-3 rounded">Optimized database queries and caching strategies, reducing system latency by 40% and improving user experience for 10M+ daily active users</p>
+                                        </div>
+                                        <div class="flex space-x-2">
+                                            <button class="px-3 py-1 bg-blue-100 text-blue-700 text-xs rounded hover:bg-blue-200" data-event="click:copyText">
+                                                <i class="fas fa-copy mr-1"></i>Copy
+                                            </button>
+                                            <button class="px-3 py-1 bg-green-100 text-green-700 text-xs rounded hover:bg-green-200" data-event="click:applyRewrite">
+                                                <i class="fas fa-check mr-1"></i>Apply
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <!-- @END_MAP )) -->
+                                </div>
+                            </div>
+
+                            <!-- Headlines -->
+                            <div class="mb-8">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Resume Headlines</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" data-bind="headline_suggestions">
+                                    <div class="border border-gray-200 rounded-lg p-4 hover:border-blue-300 cursor-pointer" data-mock="true">
+                                        <p class="font-medium text-gray-900">Senior Full-Stack Engineer | Cloud Architecture Expert</p>
+                                        <button class="mt-2 px-3 py-1 bg-blue-100 text-blue-700 text-xs rounded hover:bg-blue-200">
+                                            <i class="fas fa-copy mr-1"></i>Copy
+                                        </button>
+                                    </div>
+                                    <div class="border border-gray-200 rounded-lg p-4 hover:border-blue-300 cursor-pointer" data-mock="true">
+                                        <p class="font-medium text-gray-900">Tech Lead | 10M+ User Scale | Performance Optimization</p>
+                                        <button class="mt-2 px-3 py-1 bg-blue-100 text-blue-700 text-xs rounded hover:bg-blue-200">
+                                            <i class="fas fa-copy mr-1"></i>Copy
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Role-Specific Tips -->
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Role-Specific Tips</h3>
+                                <div class="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                                    <ul class="space-y-2 text-sm text-gray-700" data-bind="role_specific_tips">
+                                        <li class="flex items-start" data-mock="true">
+                                            <i class="fas fa-lightbulb text-blue-500 mr-2 mt-0.5"></i>
+                                            Add more specific metrics about team size and project scope
+                                        </li>
+                                        <li class="flex items-start" data-mock="true">
+                                            <i class="fas fa-lightbulb text-blue-500 mr-2 mt-0.5"></i>
+                                            Include experience with modern testing frameworks (Jest, Cypress)
+                                        </li>
+                                        <li class="flex items-start" data-mock="true">
+                                            <i class="fas fa-lightbulb text-blue-500 mr-2 mt-0.5"></i>
+                                            Highlight any architecture decisions or technical leadership examples
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_COMPONENT: CoachingTab -->
+
+                        <!-- @COMPONENT: CareerPlanTab -->
+                        <div id="career-plan-tab" class="tab-content hidden">
+                            
+                            <!-- Target Role Summary -->
+                            <div class="bg-gradient-to-r from-green-50 to-teal-50 rounded-xl p-6 border border-green-200 mb-6">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-3">
+                                    <i class="fas fa-bullseye text-green-500 mr-2"></i>Target Role
+                                </h3>
+                                <h4 class="text-xl font-bold text-gray-900 mb-2" data-bind="target_role" data-mock="true">Senior Software Engineering Manager</h4>
+                                <p class="text-gray-700" data-bind="fit_summary" data-mock="true">
+                                    Excellent fit based on your technical expertise and leadership experience. Focus on expanding team management skills 
+                                    and strategic thinking to transition from individual contributor to people management.
+                                </p>
+                            </div>
+
+                            <!-- 90-Day Timeline -->
+                            <div class="mb-8">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">90-Day Action Plan</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-6" data-bind="timeline">
+                                    
+                                    <div class="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                                        <h4 class="font-semibold text-blue-900 mb-3">Days 1-30: Foundation</h4>
+                                        <ul class="space-y-2 text-sm text-gray-700" data-mock="true">
+                                            <li class="flex items-start">
+                                                <i class="fas fa-circle text-blue-500 text-xs mr-2 mt-1"></i>
+                                                Complete management fundamentals course
+                                            </li>
+                                            <li class="flex items-start">
+                                                <i class="fas fa-circle text-blue-500 text-xs mr-2 mt-1"></i>
+                                                Update LinkedIn with leadership achievements
+                                            </li>
+                                            <li class="flex items-start">
+                                                <i class="fas fa-circle text-blue-500 text-xs mr-2 mt-1"></i>
+                                                Network with 5 engineering managers
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="bg-purple-50 rounded-lg p-4 border border-purple-200">
+                                        <h4 class="font-semibold text-purple-900 mb-3">Days 31-60: Building</h4>
+                                        <ul class="space-y-2 text-sm text-gray-700" data-mock="true">
+                                            <li class="flex items-start">
+                                                <i class="fas fa-circle text-purple-500 text-xs mr-2 mt-1"></i>
+                                                Lead a cross-team technical initiative
+                                            </li>
+                                            <li class="flex items-start">
+                                                <i class="fas fa-circle text-purple-500 text-xs mr-2 mt-1"></i>
+                                                Develop team retrospective framework
+                                            </li>
+                                            <li class="flex items-start">
+                                                <i class="fas fa-circle text-purple-500 text-xs mr-2 mt-1"></i>
+                                                Practice 1:1 meeting structures
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="bg-green-50 rounded-lg p-4 border border-green-200">
+                                        <h4 class="font-semibold text-green-900 mb-3">Days 61-90: Execution</h4>
+                                        <ul class="space-y-2 text-sm text-gray-700" data-mock="true">
+                                            <li class="flex items-start">
+                                                <i class="fas fa-circle text-green-500 text-xs mr-2 mt-1"></i>
+                                                Apply to 10 management positions
+                                            </li>
+                                            <li class="flex items-start">
+                                                <i class="fas fa-circle text-green-500 text-xs mr-2 mt-1"></i>
+                                                Complete leadership assessment
+                                            </li>
+                                            <li class="flex items-start">
+                                                <i class="fas fa-circle text-green-500 text-xs mr-2 mt-1"></i>
+                                                Prepare management interview stories
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Skill Roadmap -->
+                            <div class="mb-8">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Skill Development Roadmap</h3>
+                                <div class="space-y-4" data-bind="skill_roadmap">
+                                    <!-- @MAP: skill_roadmap.map(skill => ( -->
+                                    <div class="border border-gray-200 rounded-lg p-4" data-mock="true">
+                                        <div class="flex justify-between items-center mb-3">
+                                            <h4 class="font-medium text-gray-900">People Management</h4>
+                                            <span class="text-sm text-gray-500">Target: 80%</span>
+                                        </div>
+                                        <div class="mb-3">
+                                            <div class="flex justify-between text-sm text-gray-600 mb-1">
+                                                <span>Current Level</span>
+                                                <span>40%</span>
+                                            </div>
+                                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                                <div class="bg-blue-500 h-2 rounded-full" style="width: 40%"></div>
+                                            </div>
+                                        </div>
+                                        <div class="text-sm text-gray-700">
+                                            <strong>Actions:</strong> Complete manager training, practice 1:1s, read "The Manager's Path"
+                                        </div>
+                                    </div>
+                                    <!-- @END_MAP )) -->
+                                </div>
+                            </div>
+
+                            <!-- KPI Targets -->
+                            <div class="mb-8">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Success Metrics (KPIs)</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" data-bind="kpi_targets">
+                                    <div class="bg-white border border-gray-200 rounded-lg p-4 text-center" data-mock="true">
+                                        <div class="text-2xl font-bold text-blue-600 mb-1">10</div>
+                                        <div class="text-sm text-gray-600">Applications Sent</div>
+                                    </div>
+                                    <div class="bg-white border border-gray-200 rounded-lg p-4 text-center" data-mock="true">
+                                        <div class="text-2xl font-bold text-green-600 mb-1">3</div>
+                                        <div class="text-sm text-gray-600">Interviews Secured</div>
+                                    </div>
+                                    <div class="bg-white border border-gray-200 rounded-lg p-4 text-center" data-mock="true">
+                                        <div class="text-2xl font-bold text-purple-600 mb-1">15</div>
+                                        <div class="text-sm text-gray-600">Networking Connections</div>
+                                    </div>
+                                    <div class="bg-white border border-gray-200 rounded-lg p-4 text-center" data-mock="true">
+                                        <div class="text-2xl font-bold text-orange-600 mb-1">2</div>
+                                        <div class="text-sm text-gray-600">Skill Certifications</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Projects & Portfolio -->
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Recommended Projects</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6" data-bind="projects">
+                                    <div class="border border-gray-200 rounded-lg p-4" data-mock="true">
+                                        <h4 class="font-semibold text-gray-900 mb-2">Team Performance Dashboard</h4>
+                                        <p class="text-sm text-gray-600 mb-3">Build a metrics dashboard to track team velocity and identify improvement opportunities</p>
+                                        <div class="text-xs text-blue-600 font-medium">Deliverable: Live dashboard + case study</div>
+                                    </div>
+                                    <div class="border border-gray-200 rounded-lg p-4" data-mock="true">
+                                        <h4 class="font-semibold text-gray-900 mb-2">Engineering Culture Survey</h4>
+                                        <p class="text-sm text-gray-600 mb-3">Design and implement a team culture assessment tool with actionable insights</p>
+                                        <div class="text-xs text-blue-600 font-medium">Deliverable: Survey tool + analysis report</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_COMPONENT: CareerPlanTab -->
+
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: MainInterface -->
+    </div>
+
+    <!-- @COMPONENT: ToastNotifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+    <!-- @END_COMPONENT: ToastNotifications -->
+
+    <!-- @COMPONENT: LoadingOverlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-8 max-w-sm mx-4">
+            <div class="flex items-center space-x-3">
+                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+                <span class="text-gray-700 font-medium">Analyzing your resume...</span>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: LoadingOverlay -->
+
+    <script>
+        // Tab switching functionality
+        (function() {
+            const tabs = document.querySelectorAll('[data-tab]');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // Remove active state from all tabs
+                    tabs.forEach(t => {
+                        t.classList.remove('border-primary', 'text-primary');
+                        t.classList.add('border-transparent', 'text-gray-500');
+                    });
+
+                    // Add active state to clicked tab
+                    tab.classList.remove('border-transparent', 'text-gray-500');
+                    tab.classList.add('border-primary', 'text-primary');
+
+                    // Hide all tab contents
+                    tabContents.forEach(content => {
+                        content.classList.add('hidden');
+                    });
+
+                    // Show selected tab content
+                    const targetTab = tab.getAttribute('data-tab');
+                    document.getElementById(targetTab + '-tab').classList.remove('hidden');
+                });
+            });
+
+            // File upload simulation
+            const uploadArea = document.querySelector('[data-implementation*="FileUpload"]');
+            if (uploadArea) {
+                uploadArea.addEventListener('click', () => {
+                    // TODO: Implement file upload functionality
+                    showToast('Resume upload functionality will be implemented here', 'info');
+                });
+            }
+
+            // Button state management
+            const analyzeBtn = document.querySelector('[data-event="click:analyzeResume"]');
+            const aiBtn = document.querySelector('[data-event="click:getAISuggestions"]');
+            const planBtn = document.querySelector('[data-event="click:generateCareerPlan"]');
+            const exportBtn = document.querySelector('[data-event="click:exportReport"]');
+
+            // Simulate button enabling after upload
+            function simulateFileUpload() {
+                if (analyzeBtn) analyzeBtn.disabled = false;
+                showToast('Resume uploaded successfully! Click "Analyze Resume" to continue.', 'success');
+            }
+
+            // Simulate analysis completion
+            function simulateAnalysisComplete() {
+                if (aiBtn) aiBtn.disabled = false;
+                if (planBtn) planBtn.disabled = false;
+                document.getElementById('snapshot-content').classList.remove('hidden');
+                document.querySelector('#snapshot-tab .text-center').classList.add('hidden');
+                showToast('Analysis complete! AI suggestions and career planning are now available.', 'success');
+            }
+
+            // Toast notification system
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+                
+                toast.className = `${bgColor} text-white px-4 py-3 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full`;
+                toast.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm">${message}</span>
+                        <button onclick="this.parentElement.parentElement.remove()" class="ml-3 text-white hover:text-gray-200">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+                
+                container.appendChild(toast);
+                
+                // Animate in
+                setTimeout(() => {
+                    toast.classList.remove('translate-x-full');
+                }, 100);
+                
+                // Auto remove after 5 seconds
+                setTimeout(() => {
+                    toast.classList.add('translate-x-full');
+                    setTimeout(() => toast.remove(), 300);
+                }, 5000);
+            }
+
+            // Simulate workflow after a short delay
+            setTimeout(() => {
+                simulateFileUpload();
+                setTimeout(() => {
+                    simulateAnalysisComplete();
+                    if (exportBtn) exportBtn.disabled = false;
+                }, 2000);
+            }, 1000);
+
+            // Add event listeners for buttons
+            if (analyzeBtn) {
+                analyzeBtn.addEventListener('click', () => {
+                    showToast('Running analysis... This may take a few seconds.', 'info');
+                    // TODO: Implement analysis API call
+                });
+            }
+
+            if (aiBtn) {
+                aiBtn.addEventListener('click', () => {
+                    showToast('Generating AI suggestions...', 'info');
+                    // TODO: Implement AI suggestions API call
+                });
+            }
+
+            if (planBtn) {
+                planBtn.addEventListener('click', () => {
+                    showToast('Creating your personalized career plan...', 'info');
+                    // TODO: Implement career plan API call
+                });
+            }
+
+            if (exportBtn) {
+                exportBtn.addEventListener('click', () => {
+                    showToast('Generating PDF report...', 'info');
+                    // TODO: Implement PDF export functionality
+                });
+            }
+
+            // Copy button functionality
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('[data-event="click:copyText"]')) {
+                    // TODO: Implement copy to clipboard functionality
+                    showToast('Copied to clipboard!', 'success');
+                }
+            });
+
+            // Apply rewrite functionality
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('[data-event="click:applyRewrite"]')) {
+                    // TODO: Implement apply rewrite functionality
+                    showToast('Applied suggestion to resume!', 'success');
+                }
+            });
+
+            // Make window.showToast available globally for testing
+            window.showToast = showToast;
+        })();
+    </script>
+</body>
+</html>
